@@ -303,6 +303,7 @@ python scripts/pack_skill.py --out D:/x.zip
 - 排除：`__pycache__`、`backups/`、`deploy_logs/`、`dist/`、`*.pyc/*.zip/*.log`（运行时产物不进包）
 - 打包后**自校验 17 个关键文件**：`SKILL.md`、`README.md`、`webui/` 三件（`hcl_launcher_ui.py` + `HCL-Launcher.bat` + `README.md`）、依赖 `hcl_common.py` / `hcl_picker.py`、`pack_skill.py`、配置/验证脚本、`references/06` + 知识库首卷；缺任一项即 `exit 2`，避免发出去才发现跑不起来
 - 拿到包的人解压后**双击 `webui\HCL-Launcher.bat`** 即可开 UI，无需 `pip install`；设备开机仍手工
+- 发布渠道：H3C 项目在私有仓库 `baiqiuran520/network-h3c`（main 分支随 skill 同步）；公开仓库 `baiqiuran520/network` 只放已发布项目（当前为锐捷 `ruijie/`，Release `v1.1`）
 
 **UI 页面能力（v2.3 已固化，均需保持）**
 
