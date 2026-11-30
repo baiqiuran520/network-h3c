@@ -46,6 +46,16 @@ if not exist "%HERE%hcl_launcher_ui.py" (
 )
 
 cd /d "%HERE%"
-%PYCMD% "%HERE%hcl_launcher_ui.py" %*
-if errorlevel 1 pause
+echo [HCL Launcher] Starting the web UI, please keep this window open...
+echo.
+rem Force UTF-8 + unbuffered output so the startup log (and the URL) shows up
+rem immediately in the console, even when project names contain Chinese.
+set "PYTHONIOENCODING=utf-8"
+%PYCMD% -u "%HERE%hcl_launcher_ui.py" %*
+set "RC=%ERRORLEVEL%"
+if not "%RC%"=="0" (
+  echo.
+  echo [ERROR] Launcher exited with code %RC%. See the message above.
+  pause
+)
 endlocal

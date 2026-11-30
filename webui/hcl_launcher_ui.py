@@ -1006,6 +1006,87 @@ def install_shortcut():
     return 0
 
 
+def _browser_candidates():
+    """Known browser executables, with the registered default browser first."""
+    import re as _re
+    found = []
+    # HKCU UserChoice -> HKCR\<ProgId>\shell\open\command
+    try:
+        import winreg
+        k = winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice")
+        progid = winreg.QueryValueEx(k, "ProgId")[0]
+        winreg.CloseKey(k)
+        cmd = winreg.QueryValue(winreg.HKEY_CLASSES_ROOT,
+                                 r"%s\shell\open\command" % progid)
+        m = _re.search(r'"([^"]+\.exe)"', cmd)
+        if m and os.path.isfile(m.group(1)):
+            found.append(m.group(1))
+    except Exception:
+        pass
+    pf = os.environ.get("ProgramFiles", r"C:\Program Files")
+    pf86 = os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")
+    local = os.environ.get("LOCALAPPDATA", "")
+    for p in (
+            os.path.join(pf86, "Microsoft", "Edge", "Application", "msedge.exe"),
+            os.path.join(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
+            os.path.join(pf, "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(pf86, "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(local, "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(pf, "Mozilla Firefox", "firefox.exe"),
+            os.path.join(pf86, "Mozilla Firefox", "firefox.exe"),
+    ):
+        if os.path.isfile(p) and p not in found:
+            found.append(p)
+    return found
+
+
+def open_ui_browser(url):
+    """Open the UI in a *visible* browser window, with layered fallbacks.
+
+    Returns (ok, method) and never raises. The old version fired
+    webbrowser.open() in a daemon thread and discarded the result: on Windows
+    that is just ShellExecute, which returns success even when no window ever
+    appears, so a silent failure looked exactly like a normal start.
+    """
+    # 1) Launch the registered default browser directly, forcing a new window.
+    #    More reliable than ShellExecute when an elevated browser is already
+    #    running, or when the http:// URL association is broken.
+    cands = _browser_candidates()
+    if cands:
+        exe = cands[0]
+        try:
+            kw = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+            if os.name == "nt":
+                kw["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0)
+            # Only Chromium / Firefox / IE understand --new-window. Some
+            # domestic browser shells treat it as a URL and open a blank page.
+            bn = os.path.basename(exe).lower()
+            argv = [exe]
+            if any(k in bn for k in ("msedge", "chrome", "firefox", "iexplore")):
+                argv.append("--new-window")
+            argv.append(url)
+            subprocess.Popen(argv, **kw)
+            return True, os.path.basename(exe) + " (direct launch)"
+        except Exception as exc:
+            print("  [browser] direct launch failed: %s" % exc, flush=True)
+    # 2) stdlib webbrowser (Windows -> os.startfile / ShellExecute)
+    try:
+        if webbrowser.open(url, new=2, autoraise=True):
+            return True, "webbrowser (system default)"
+    except Exception as exc:
+        print("  [browser] webbrowser failed: %s" % exc, flush=True)
+    # 3) ShellExecute directly on the URL
+    if os.name == "nt":
+        try:
+            os.startfile(url)
+            return True, "os.startfile"
+        except Exception as exc:
+            print("  [browser] startfile failed: %s" % exc, flush=True)
+    return False, "none"
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser(description="HCL web UI launcher (one shortcut, all projects)")
@@ -1016,6 +1097,7 @@ def main():
     ap.add_argument("--exe", help="explicit SimwareClient.exe (discovered if omitted)")
     ap.add_argument("--projects-dir", help="explicit Projects dir (discovered if omitted)")
     args = ap.parse_args()
+    print("[HCL Launcher] starting...", flush=True)
 
     if args.install:
         return install_shortcut()
@@ -1048,14 +1130,27 @@ def main():
         return 3
     holder["server"] = server
     url = "http://127.0.0.1:%d/" % port
-    print("HCL launcher UI: %s" % url)
+    print("HCL launcher UI: %s" % url, flush=True)
     print("Projects: %d found across %d roots (primary: %s)" %
-          (len(projects), roots_count, projects_dir))
+          (len(projects), roots_count, projects_dir), flush=True)
     for display, net in projects:
-        print("  - %s" % display)
-    print("Press Ctrl+C in this window to stop the launcher.")
-    if not args.no_browser:
-        threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+        print("  - %s" % display, flush=True)
+    print("Press Ctrl+C in this window to stop the launcher.", flush=True)
+    if args.no_browser:
+        print("Browser: suppressed (--no-browser). Open %s manually" % url, flush=True)
+    else:
+        ok, method = open_ui_browser(url)
+        if ok:
+            print("Browser: opened via %s" % method, flush=True)
+            print("If no window appeared, open %s manually" % url, flush=True)
+        else:
+            print("", flush=True)
+            print("=" * 64, flush=True)
+            print("  Browser did NOT open automatically.", flush=True)
+            print("  Open this URL manually in any browser:", flush=True)
+            print("      %s" % url, flush=True)
+            print("  The service is running; keep this window open.", flush=True)
+            print("=" * 64, flush=True)
     try:
         server.serve_forever(poll_interval=0.3)
     except KeyboardInterrupt:
