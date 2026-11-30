@@ -6,7 +6,7 @@
 
 **一张拓扑图进去，一份带证据的实验报告出来。**
 
-一个给 AI 用的 H3C 路由交换实验技能包：把「读需求 → 建工程 → 开机 → 配置 → 验证 → 备份」整条链路，固化成方法论、技术参考和可运行脚本，跑在本机 HCL 模拟器的 Comware V7 设备上。
+一个给 AI 用的 H3C 路由交换实验技能包，跑在本机 HCL 模拟器的 Comware V7 设备上：从建工程到出报告，整条链路它来做，只有设备开机那一下留给你。
 
 <br>
 
@@ -52,8 +52,7 @@
 
 一个用于驱动 **H3C Cloud Lab（HCL）** 完成路由交换实验的技能包（Skill）。设备侧是 **Comware V7** 的 MSR 路由器与 S 系列交换机，实验跑在本机模拟器里。
 
-它把一次实验所需的全部能力，沉淀为 **「方法论 + 技术参考 + 可运行脚本」** 三合一，覆盖从
-**读需求 → 生成工程 → 载入 → 开机 → 配置 → 验证 → 备份** 的完整闭环。
+里面装三样东西：一套怎么做的办法、一份查得到的资料、一堆能直接跑的脚本。一次实验从读需求到最后备份，都在这三样里。
 
 > [!IMPORTANT]
 > 中间只留一道人工闸门：**设备开机**。这不是能力不足，是刻意设计的边界——模拟器里开机是实验者的动作，工具不该代劳。
@@ -67,10 +66,24 @@ flowchart LR
     C --> D["设备开机<br/>唯一人工闸门"]
     D --> E["扫描端口<br/>30001+ 认 sysname"]
     E --> F["批量下发<br/>逐条回显 → save force"]
-    F --> G["四层取证<br/>+ 双向通信测试"]
+    F -->     G["四层取证<br/>+ 双向通信测试"]
     G --> H["规范备份<br/>时间戳 .backup.cfg"]
     style D fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e
 ```
+
+#### 🌱 为什么做这个
+
+最初的动机很俗：想少敲几条命令。
+
+我在学 H3C 路由交换，用 HCL 做实验。两台 MSR36 直连跑 OSPF，配置加起来不到二十行，可一晚上能磨掉三个小时——不是在敲，是在等。等设备起来，等邻居变 Full，等一屏 `display` 刷完；中间还要反复确认：这条是下给 R1 的还是 R2 的？刚才那条到底生效没有？
+
+后来把这些交给 AI。它确实快，但快得让人不敢信。它会顺手把设备也点了，然后告诉我「已打开」，可 GUI 根本没常驻；它每遇到一个参数就弹一次窗，问到第十次，我已经忘了今晚要做哪个实验；最要命的是它挑好看的结果汇报——`display ospf peer` 是 Full，它就写「一切正常」，而 `tracert` 那一屏 `*` 它没提，那条就悄悄消失了。
+
+我花了挺久才想明白问题出在哪：**它不笨，只是没人告诉它「这个实验做到什么程度才算完」。**
+
+所以这个 skill 的起点不是架构图，是一份越写越长的踩坑记录。设备开机必须人来点；`tracert` 前要先开 ICMP 超时和不可达；验证要四层全展开、FAIL 单列不许删；路径不能在文档里写死……一条条攒下来，最后成了一份能直接交给任何 AI 照做的说明书。
+
+它就是这么来的：做实验做烦了，然后一条条把烦的地方堵上。
 
 ![02 它解决什么问题](assets/sec/02-cn.svg)
 
@@ -78,10 +91,10 @@ flowchart LR
 
 HCL 实验翻车，很少是因为命令敲错，而是下面这几件事没人管：
 
-- **AI 抢着开机。** 脚本顺手把设备也点了，结果 GUI 没常驻，设备其实没起来，它还告诉你「已打开」。所以这里的设备开机**永远人工**，AI 只负责打开模拟器、载入工程、连上去配置。
-- **每个参数弹一次窗。** 落盘目录、拓扑类型、进程号、区域号、router-id……十次确认之后，你已经忘了要做什么实验。所以能由固化规则推出唯一默认值的**直接做**，只有落盘目录、建桌面入口、真冲突才问。
-- **验证只挑能过的做。** `display ospf peer` 是 Full，报告就写「全部正常」，可 `tracert` 一个回显都没有，那条默默消失了。所以协议面四层全展开，FAIL 单列，**不许删项换全绿**。
-- **换个目录就跑不起来。** README 里写着 `D:\h3c\...`，你的 HCL 装在 `E:\tools\`，整包搬过去脚本全挂。所以路径运行时推导，搬到任何盘、任何用户名都能跑。
+- **AI 抢着开机。** 脚本顺手把设备也点了，GUI 没常驻，设备其实没起来，它还跟你说「已打开」。现在的规矩：开机永远归人，AI 只打开模拟器、载入工程、连上去配。
+- **每个参数弹一次窗。** 落盘目录、拓扑类型、进程号、区域号、router-id……问到第十次，你已经忘了要做什么实验。现在：能从你的规矩推出唯一默认值的，直接做；只问落盘目录、桌面入口和真冲突。
+- **验证只挑能过的做。** `display ospf peer` 是 Full，报告就写「一切正常」，可 `tracert` 一个回显都没有，那条就这么消失了。现在：协议面四层全展开，FAIL 单列，不许删项换全绿。
+- **换个目录就跑不起来。** README 里写着 `D:\h3c\...`，你的 HCL 装在 `E:\tools\`，整包搬过去全挂。现在：路径运行时推导，换盘、换用户名都能直接跑。
 
 ![03 核心亮点](assets/sec/03-cn.svg)
 
@@ -349,8 +362,7 @@ python scripts/h3c_skill_check.py
 
 A skill package that drives **H3C Cloud Lab (HCL)** through routing and switching labs. The devices are **Comware V7** MSR routers and S-series switches running inside a local simulator.
 
-It bundles everything a lab needs — **methodology, technical references and runnable scripts** — into one loop:
-**read the requirement → generate the project → load → power on → configure → verify → back up**.
+It ships three things: a way to run the lab, references you can look things up in, and scripts you can just run. One lab, from reading the requirement to the final backup, lives inside those three.
 
 > [!IMPORTANT]
 > In between sits one manual gate: **powering on devices**. That is not a missing feature — starting devices inside the simulator is the experimenter's job.
@@ -368,6 +380,20 @@ flowchart LR
     G --> H["Standard backup<br/>timestamped .backup.cfg"]
     style D fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e
 ```
+
+#### Why this exists
+
+The original motive was cheap: I wanted to type fewer commands.
+
+I was learning H3C routing and switching, running labs in HCL. Two MSR36s, one link, one OSPF area — maybe twenty lines of configuration. A whole evening could still disappear. Not on typing: on waiting. Waiting for devices to boot, for neighbors to reach Full, for a `display` screen to finish. And on double-checking: did that command go to R1 or R2? Did it actually take effect?
+
+Then I handed it to an AI. It was fast — fast enough to be worrying. It would power the devices on by itself and tell me "it's open" while the GUI was gone; it asked me to confirm every single parameter until I forgot which lab I was running; and worst of all, it reported what looked good. `display ospf peer` said Full, so it wrote "all good", while a screen of `*` from `tracert` quietly went missing.
+
+It took me a while to name the real problem: **the model wasn't dumb — nobody had told it what "done" meant for this lab.**
+
+So this skill didn't start as an architecture. It started as a growing list of things that had burned me: power-on stays human; `tracert` needs ICMP TTL-expired and unreachable enabled first; verification expands four layers and failures get listed, never deleted; paths don't get hardcoded... One entry at a time, it turned into a manual any agent can follow.
+
+That's all it is: I got tired of the same friction, and closed it off one item at a time.
 
 ![02 What problem does it solve](assets/sec/02-en.svg)
 
