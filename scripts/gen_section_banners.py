@@ -45,9 +45,7 @@ TPL = """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="64" viewBo
   <rect width="1000" height="64" rx="12" fill="url(#bg)"/>
   <rect width="1000" height="64" rx="12" fill="url(#gloss)"/>
   <rect x="0.5" y="0.5" width="999" height="63" rx="12" fill="none" stroke="#ffffff" stroke-opacity="0.22"/>
-  <circle cx="46" cy="32" r="21" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-opacity="0.42" stroke-width="1.2"/>
-  <text x="46" y="32" text-anchor="middle" dominant-baseline="central" font-family="{font}" font-size="18" font-weight="700" fill="#ffffff">{num}</text>
-  <text x="84" y="32" text-anchor="start" dominant-baseline="central" font-family="{font}" font-size="23" font-weight="700" fill="#ffffff" letter-spacing="0.4">{title}</text>
+  <text x="34" y="32" text-anchor="start" dominant-baseline="central" font-family="{font}" font-size="23" font-weight="700" fill="#ffffff" letter-spacing="0.4"><tspan font-size="21" font-weight="600" fill-opacity="0.85">{seq}</tspan><tspan dx="9">{title}</tspan></text>
   <text x="958" y="32" text-anchor="end" dominant-baseline="central" font-family="{font}" font-size="14" font-weight="500" fill="#ffffff" fill-opacity="0.72" letter-spacing="0.6">{sub}</text>
 </svg>
 """
@@ -59,14 +57,17 @@ def esc(s):
 
 made = 0
 for num, cn, en, c1, c2 in SECTIONS:
+    n = int(num)
+    # Chinese banners use "1、"; English banners use "1." — same plain text sequence number, no circle badge
+    seq_cn, seq_en = f"{n}、", f"{n}."
     # Chinese banner: Chinese title, English subtitle
-    svg = TPL.format(aria=esc(num + " " + cn), c1=c1, c2=c2, font=FONT,
-                     num=num, title=esc(cn), sub=esc(en))
+    svg = TPL.format(aria=esc(seq_cn + cn), c1=c1, c2=c2, font=FONT,
+                     seq=seq_cn, title=esc(cn), sub=esc(en))
     with open(os.path.join(OUT, f"{num}-cn.svg"), "w", encoding="utf-8") as f:
         f.write(svg)
     # English banner: English title, Chinese subtitle
-    svg = TPL.format(aria=esc(num + " " + en), c1=c1, c2=c2, font=FONT,
-                     num=num, title=esc(en), sub=esc(cn))
+    svg = TPL.format(aria=esc(seq_en + " " + en), c1=c1, c2=c2, font=FONT,
+                     seq=seq_en, title=esc(en), sub=esc(cn))
     with open(os.path.join(OUT, f"{num}-en.svg"), "w", encoding="utf-8") as f:
         f.write(svg)
     made += 2
