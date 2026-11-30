@@ -6,17 +6,23 @@
 
 **一张拓扑图进去，一份带证据的实验报告出来。**
 
+一个给 AI 用的 H3C 路由交换实验技能包：把「读需求 → 建工程 → 开机 → 配置 → 验证 → 备份」整条链路，固化成方法论、技术参考和可运行脚本，跑在本机 HCL 模拟器的 Comware V7 设备上。
+
 <br>
 
 <p><a href="https://github.com/baiqiuran520/network-h3c/releases"><img src="https://img.shields.io/badge/Version-v1.1-0e7490?style=for-the-badge&logo=github" alt="Version v1.1"></a> <a href="https://www.h3c.com/cn/Service/Document_Software/Software_Download/Other_Product/H3C_Cloud_Lab/Catalog/HCL/"><img src="https://img.shields.io/badge/HCL-5.10-1d4ed8?style=for-the-badge" alt="HCL 5.10"></a> <a href="https://github.com/baiqiuran520/network-h3c/blob/main/SKILL.md"><img src="https://img.shields.io/badge/Comware-V7-0891b2?style=for-the-badge" alt="Comware V7"></a> <a href="https://github.com/baiqiuran520/network-h3c/blob/main/references/06-RS%E7%9F%A5%E8%AF%86%E5%BA%93.md"><img src="https://img.shields.io/badge/Datacom-RS-7c3aed?style=for-the-badge" alt="Datacom RS"></a> <a href="https://github.com/baiqiuran520/network-h3c/tree/main/scripts"><img src="https://img.shields.io/badge/%E9%9B%B6%E4%BE%9D%E8%B5%96-%E6%A0%87%E5%87%86%E5%BA%93_only-16a34a?style=for-the-badge" alt="零依赖 标准库 only"></a> <a href="https://github.com/baiqiuran520/network-h3c/blob/main/SKILL.md"><img src="https://img.shields.io/badge/%E8%AE%BE%E5%A4%87%E5%BC%80%E6%9C%BA-%E6%B0%B8%E8%BF%9C%E4%BA%BA%E5%B7%A5-f59e0b?style=for-the-badge" alt="设备开机 永远人工"></a> <a href="https://github.com/baiqiuran520/network-h3c/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-%E7%BD%B2%E5%90%8D--%E9%9D%9E%E5%95%86%E7%94%A8--%E5%8F%AF%E4%BA%8C%E5%BC%80-e11d48?style=for-the-badge" alt="License 署名·非商用·可二开"></a></p>
 
 <br>
 
-| 🌍 语言 / Language |  |
-|:---:|:---:|
-| [**中文**](#-中文-chinese) | [**English**](#-english) |
+[**🇨🇳 中文**](#-中文-chinese) · [**🇬🇧 English**](#-english)
 
 </div>
+
+```text
+双击 HCL-Launcher.bat   →   点项目卡片，HCL 载入拓扑
+手工开机（只有这一步归你）
+说一句「开机好了」      →   扫端口 · 下发 · 取证 · 备份，全自动
+```
 
 ---
 
@@ -288,6 +294,14 @@ python scripts/h3c_skill_check.py
 ![11 边界与不适用](assets/sec/11-cn.svg)
 
 ### 🚧 边界与不适用
+
+三条原则，比功能清单更能说明它是什么：
+
+- **证据优先于结论** —— 没回显的就算 FAIL，不允许删项换全绿。
+- **人工闸门只有一个** —— 设备开机永远归你，其余全部交给脚本。
+- **可迁移优先于可配置** —— 路径运行时推导，换盘、换用户名都能直接跑。
+
+适用边界：
 
 - ✅ **适用**：HCL 模拟器实验、Comware V7 配置与验证、教学 / 实训排障、H3C 认证备考。
 - ❌ **不适用**：设备自动开机、跨厂商命令翻译、真实物理设备带外管理、生产环境直接下发。
@@ -575,6 +589,14 @@ Every item below was hit for real on this machine and has been written into the 
 ![11 Scope](assets/sec/11-en.svg)
 
 ### 🚧 Scope
+
+Three principles explain it better than a feature list:
+
+- **Evidence over claims** — no echo, no pass. Failures are listed, never deleted to make the report green.
+- **One manual gate** — powering on is always yours; everything else is scripted.
+- **Portable over configurable** — paths are derived at runtime, so it runs from any drive and any username.
+
+Where it fits:
 
 - ✅ **Suitable**: HCL simulator labs, Comware V7 configuration and verification, teaching / training troubleshooting, H3C certification prep.
 - ❌ **Not suitable**: automatic power-on, cross-vendor command translation, out-of-band management of real devices, direct push to production.
