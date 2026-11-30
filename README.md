@@ -40,7 +40,7 @@
 
 ## <a id="-中文-chinese"></a>🇨🇳 中文
 
-![01 这是什么](https://img.shields.io/badge/-01_这是什么-0e7490?style=flat-square)
+![01 这是什么](assets/sec/01-cn.svg)
 
 ### 📌 这是什么
 
@@ -66,7 +66,7 @@ flowchart LR
     style D fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e
 ```
 
-![02 它解决什么问题](https://img.shields.io/badge/-02_它解决什么问题-e11d48?style=flat-square)
+![02 它解决什么问题](assets/sec/02-cn.svg)
 
 ### 💥 它解决什么问题
 
@@ -77,7 +77,7 @@ HCL 实验翻车，很少是因为命令敲错，而是下面这几件事没人�
 - **验证只挑能过的做。** `display ospf peer` 是 Full，报告就写「全部正常」，可 `tracert` 一个回显都没有，那条默默消失了。所以协议面四层全展开，FAIL 单列，**不许删项换全绿**。
 - **换个目录就跑不起来。** README 里写着 `D:\h3c\...`，你的 HCL 装在 `E:\tools\`，整包搬过去脚本全挂。所以路径运行时推导，搬到任何盘、任何用户名都能跑。
 
-![03 核心亮点](https://img.shields.io/badge/-03_核心亮点-f59e0b?style=flat-square)
+![03 核心亮点](assets/sec/03-cn.svg)
 
 ### ✨ 核心亮点
 
@@ -95,7 +95,7 @@ HCL 实验翻车，很少是因为命令敲错，而是下面这几件事没人�
 > [!TIP]
 > **你只做三件事：给一个目录、点一次「打开工程」、手工把设备开机。**
 
-![04 和你手动做的区别](https://img.shields.io/badge/-04_和你手动做的区别-7c3aed?style=flat-square)
+![04 和你手动做的区别](assets/sec/04-cn.svg)
 
 ### 🆚 和你手动做的区别
 
@@ -110,7 +110,7 @@ HCL 实验翻车，很少是因为命令敲错，而是下面这几件事没人�
 | 判断通没通 | `ping` 一下，通了就算完 | 四层协议面 + 双向通信测试 |
 | 备份 | 手动复制，名字随手起 | 规范命名，时间戳防覆盖 |
 
-![05 一次实验怎么跑](https://img.shields.io/badge/-05_一次实验怎么跑-0284c7?style=flat-square)
+![05 一次实验怎么跑](assets/sec/05-cn.svg)
 
 ### 🧭 一次实验怎么跑
 
@@ -161,7 +161,7 @@ flowchart TD
     style NG fill:#fee2e2,stroke:#dc2626
 ```
 
-![06 覆盖范围](https://img.shields.io/badge/-06_覆盖范围-059669?style=flat-square)
+![06 覆盖范围](assets/sec/06-cn.svg)
 
 ### 📚 覆盖范围
 
@@ -180,7 +180,7 @@ flowchart TD
 
 > 命令以 Comware V7 为准；版本差异较大处，统一标注「以设备 `?` 实测为准」。
 
-![07 目录结构](https://img.shields.io/badge/-07_目录结构-64748b?style=flat-square)
+![07 目录结构](assets/sec/07-cn.svg)
 
 ### 📁 目录结构
 
@@ -217,7 +217,7 @@ h3c-skill/
 └── troubleshooting/              # 实战排错留档
 ```
 
-![08 使用条件](https://img.shields.io/badge/-08_使用条件-0891b2?style=flat-square)
+![08 使用条件](assets/sec/08-cn.svg)
 
 ### ✅ 使用条件
 
@@ -229,7 +229,7 @@ h3c-skill/
 | 落盘目录 | 🔴 **必需** | 工程与配置保存位置，首次必须指定 |
 | 终端（Xshell / CRT / PuTTY…） | 🟡 可选 | 仅用于旁观过程；没有也能跑，会打印 telnet 命令清单 |
 
-![09 快速开始](https://img.shields.io/badge/-09_快速开始-16a34a?style=flat-square)
+![09 快速开始](assets/sec/09-cn.svg)
 
 ### 🚀 快速开始
 
@@ -266,7 +266,7 @@ python scripts/h3c_skill_check.py
 
 脚本只是它手里的工具。不想记命令，把需求说清楚，Agent 会按六步主线走完。
 
-![10 实测踩坑](https://img.shields.io/badge/-10_实测踩坑-dc2626?style=flat-square)
+![10 实测踩坑](assets/sec/10-cn.svg)
 
 ### 🔬 实测踩坑
 
@@ -285,7 +285,7 @@ python scripts/h3c_skill_check.py
 > [!WARNING]
 > `tracert` 每跳全是 `*`，不是模拟器坏了。Comware 默认不发 ICMP TTL 超时和不可达，每条命令补上 `ip ttl-expires enable` 与 `ip unreachables enable` 就恢复——这两条现在是默认基线。
 
-![11 边界与不适用](https://img.shields.io/badge/-11_边界与不适用-ea580c?style=flat-square)
+![11 边界与不适用](assets/sec/11-cn.svg)
 
 ### 🚧 边界与不适用
 
@@ -295,7 +295,7 @@ python scripts/h3c_skill_check.py
 > [!CAUTION]
 > 设备开机一律人工。本工具不提供、不承诺、不尝试任何形式的设备自动开机。面向模拟器实验与学习；上真机前请自行评估风险并先行备份。
 
-![12 版权与许可](https://img.shields.io/badge/-12_版权与许可-2563eb?style=flat-square)
+![12 版权与许可](assets/sec/12-cn.svg)
 
 ### 📜 版权与许可
 
@@ -314,7 +314,7 @@ python scripts/h3c_skill_check.py
 > 本作品「按现状」提供，作者不对其正确性与适用性作任何担保。
 > 对真实生产设备执行配置前，请务必评估风险并做好备份。商业使用请联系作者另行授权。
 
-![13 版本说明](https://img.shields.io/badge/-13_版本说明-6b7280?style=flat-square)
+![13 版本说明](assets/sec/13-cn.svg)
 
 ### 🏷️ 版本说明
 
@@ -329,7 +329,7 @@ python scripts/h3c_skill_check.py
 
 ## <a id="-english"></a>🇬🇧 English
 
-![01 What is this](https://img.shields.io/badge/-01_What_is_this-0e7490?style=flat-square)
+![01 What is this](assets/sec/01-en.svg)
 
 ### 📌 What is this
 
@@ -355,7 +355,7 @@ flowchart LR
     style D fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e
 ```
 
-![02 What problem](https://img.shields.io/badge/-02_What_problem_does_it_solve-e11d48?style=flat-square)
+![02 What problem does it solve](assets/sec/02-en.svg)
 
 ### 💥 What problem does it solve
 
@@ -366,7 +366,7 @@ HCL labs rarely fail because a command is wrong. They fail because nobody owns t
 - **Verification only runs what passes.** `display ospf peer` shows Full and the report says "all good", while the empty `tracert` quietly disappears. Here, four protocol layers are fully expanded and failures are **listed, never deleted**.
 - **Moving the folder breaks everything.** Paths are derived at runtime, so the package runs from any drive and any user.
 
-![03 Highlight](https://img.shields.io/badge/-03_Highlight-f59e0b?style=flat-square)
+![03 Highlight](assets/sec/03-en.svg)
 
 ### ✨ Highlight
 
@@ -384,7 +384,7 @@ HCL labs rarely fail because a command is wrong. They fail because nobody owns t
 > [!TIP]
 > **You do exactly three things: give a directory, click "open project", power on devices by hand.**
 
-![04 Manual vs](https://img.shields.io/badge/-04_Manual_vs_this_skill-7c3aed?style=flat-square)
+![04 Manual vs. this skill](assets/sec/04-en.svg)
 
 ### 🆚 Manual vs. this skill
 
@@ -399,7 +399,7 @@ For the same two-router OSPF lab, here is where the work differs:
 | Judge success | One `ping` and call it done | Four protocol layers + bidirectional tests |
 | Back up | Copy manually, name it whatever | Standard naming, timestamp prevents overwrite |
 
-![05 How a lab runs](https://img.shields.io/badge/-05_How_a_lab_runs-0284c7?style=flat-square)
+![05 How a lab runs](assets/sec/05-en.svg)
 
 ### 🧭 How a lab runs
 
@@ -450,7 +450,7 @@ flowchart TD
     style NG fill:#fee2e2,stroke:#dc2626
 ```
 
-![06 Coverage](https://img.shields.io/badge/-06_Coverage-059669?style=flat-square)
+![06 Coverage](assets/sec/06-en.svg)
 
 ### 📚 Coverage
 
@@ -467,7 +467,7 @@ A knowledge base distilled from 183 sources lives in `references/knowledge/` —
 
 > Commands follow Comware V7; where versions differ, docs say "verify with `?` on the device".
 
-![07 Structure](https://img.shields.io/badge/-07_Directory_structure-64748b?style=flat-square)
+![07 Directory structure](assets/sec/07-en.svg)
 
 ### 📁 Directory structure
 
@@ -504,7 +504,7 @@ h3c-skill/
 └── troubleshooting/
 ```
 
-![08 Requirements](https://img.shields.io/badge/-08_Requirements-0891b2?style=flat-square)
+![08 Requirements](assets/sec/08-en.svg)
 
 ### ✅ Requirements
 
@@ -516,7 +516,7 @@ h3c-skill/
 | Target directory | 🔴 **Required** | Where projects and configs live; asked once |
 | Terminal (Xshell / CRT / PuTTY…) | 🟡 Optional | Only for watching; without it a telnet command list is printed |
 
-![09 Quick start](https://img.shields.io/badge/-09_Quick_start-16a34a?style=flat-square)
+![09 Quick start](assets/sec/09-en.svg)
 
 ### 🚀 Quick start
 
@@ -553,7 +553,7 @@ python scripts/h3c_skill_check.py
 
 The scripts are just tools the agent holds. Describe the requirement and it walks the six steps for you.
 
-![10 Field notes](https://img.shields.io/badge/-10_Field_notes-dc2626?style=flat-square)
+![10 Field notes](assets/sec/10-en.svg)
 
 ### 🔬 Field notes
 
@@ -572,7 +572,7 @@ Every item below was hit for real on this machine and has been written into the 
 > [!WARNING]
 > A `tracert` full of `*` is not a broken simulator. Comware does not emit ICMP TTL-exceeded or unreachable by default; adding `ip ttl-expires enable` and `ip unreachables enable` fixes it — both are in the default baseline now.
 
-![11 Scope](https://img.shields.io/badge/-11_Scope-ea580c?style=flat-square)
+![11 Scope](assets/sec/11-en.svg)
 
 ### 🚧 Scope
 
@@ -582,7 +582,7 @@ Every item below was hit for real on this machine and has been written into the 
 > [!CAUTION]
 > Powering on devices is always manual; this tool does not provide, promise or attempt automatic power-on of any kind.
 
-![12 License](https://img.shields.io/badge/-12_Copyright_%26_License-2563eb?style=flat-square)
+![12 Copyright & License](assets/sec/12-en.svg)
 
 ### 📜 Copyright & License
 
@@ -600,7 +600,7 @@ Licensed under **Attribution-NonCommercial, derivatives allowed** (full text in 
 
 > Provided "AS IS" without warranty. Back up before touching real devices. Contact the author for commercial licensing.
 
-![13 Versions](https://img.shields.io/badge/-13_Version_notes-6b7280?style=flat-square)
+![13 Version notes](assets/sec/13-en.svg)
 
 ### 🏷️ Version notes
 
