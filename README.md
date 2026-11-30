@@ -9,10 +9,12 @@
 <br>
 
 [![Version](https://img.shields.io/badge/Version-v1.1-0e7490?style=for-the-badge&logo=github)](../../releases)
-[![License](https://img.shields.io/badge/License-署名--非商用-可二开-1e80ff?style=for-the-badge)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.x-3776ab?style=for-the-badge&logo=python&logoColor=white)](scripts/)
-[![Zero Deps](https://img.shields.io/badge/零依赖-标准库-only-2ea44f?style=for-the-badge)](scripts/)
+[![HCL](https://img.shields.io/badge/HCL-5.10-1d4ed8?style=for-the-badge)](https://www.h3c.com/cn/Service/Document_Software/Software_Download/Other_Product/H3C_Cloud_Lab/Catalog/HCL/)
+[![Comware](https://img.shields.io/badge/Comware-V7-0891b2?style=for-the-badge)](SKILL.md)
+[![Datacom](https://img.shields.io/badge/Datacom-RS-7c3aed?style=for-the-badge)](references/06-RS知识库.md)
+[![Zero Deps](https://img.shields.io/badge/零依赖-标准库_only-16a34a?style=for-the-badge)](scripts/)
 [![Manual Power](https://img.shields.io/badge/设备开机-永远人工-f59e0b?style=for-the-badge)](SKILL.md)
+[![License](https://img.shields.io/badge/License-署名--非商用--可二开-e11d48?style=for-the-badge)](LICENSE)
 
 <br>
 
@@ -44,6 +46,8 @@
 
 ## <a id="-中文-chinese"></a>🇨🇳 中文
 
+![01 这是什么](https://img.shields.io/badge/-01_这是什么-0e7490?style=flat-square)
+
 ### 📌 这是什么
 
 一个用于驱动 **H3C Cloud Lab（HCL）** 完成路由交换实验的技能包（Skill）。设备侧是 **Comware V7** 的 MSR 路由器与 S 系列交换机，实验跑在本机模拟器里。
@@ -51,7 +55,10 @@
 它把一次实验所需的全部能力，沉淀为 **「方法论 + 技术参考 + 可运行脚本」** 三合一，覆盖从
 **读需求 → 生成工程 → 载入 → 开机 → 配置 → 验证 → 备份** 的完整闭环。
 
-中间只留一道人工闸门：**设备开机**。这不是能力不足，是刻意设计的边界——模拟器里开机是实验者的动作，工具不该代劳。
+> [!IMPORTANT]
+> 中间只留一道人工闸门：**设备开机**。这不是能力不足，是刻意设计的边界——模拟器里开机是实验者的动作，工具不该代劳。
+
+![02 它解决什么问题](https://img.shields.io/badge/-02_它解决什么问题-e11d48?style=flat-square)
 
 ### 💥 它解决什么问题
 
@@ -61,6 +68,8 @@ HCL 实验翻车，很少是因为命令敲错，而是下面这几件事没人�
 - **每个参数弹一次窗。** 落盘目录、拓扑类型、进程号、区域号、router-id……十次确认之后，你已经忘了要做什么实验。所以能由固化规则推出唯一默认值的**直接做**，只有落盘目录、建桌面入口、真冲突才问。
 - **验证只挑能过的做。** `display ospf peer` 是 Full，报告就写「全部正常」，可 `tracert` 一个回显都没有，那条默默消失了。所以协议面四层全展开，FAIL 单列，**不许删项换全绿**。
 - **换个目录就跑不起来。** README 里写着 `D:\h3c\...`，你的 HCL 装在 `E:\tools\`，整包搬过去脚本全挂。所以路径运行时推导，搬到任何盘、任何用户名都能跑。
+
+![03 核心亮点](https://img.shields.io/badge/-03_核心亮点-f59e0b?style=flat-square)
 
 ### ✨ 核心亮点
 
@@ -75,7 +84,10 @@ HCL 实验翻车，很少是因为命令敲错，而是下面这几件事没人�
 | ✅ 分阶段验证 | 邻居 / 接口 / LSDB / 路由四层 + 双向 `ping` / `tracert` |
 | 💾 规范备份 | `<设备名>配置文件-YYYYMM-HHMMSS.backup.cfg` |
 
-**你只做三件事：给一个目录、点一次「打开工程」、手工把设备开机。**
+> [!TIP]
+> **你只做三件事：给一个目录、点一次「打开工程」、手工把设备开机。**
+
+![04 和你手动做的区别](https://img.shields.io/badge/-04_和你手动做的区别-7c3aed?style=flat-square)
 
 ### 🆚 和你手动做的区别
 
@@ -89,6 +101,8 @@ HCL 实验翻车，很少是因为命令敲错，而是下面这几件事没人�
 | 敲配置 | 逐台逐条，漏一条查半天 | 批量下发 + 逐条回显 |
 | 判断通没通 | `ping` 一下，通了就算完 | 四层协议面 + 双向通信测试 |
 | 备份 | 手动复制，名字随手起 | 规范命名，时间戳防覆盖 |
+
+![05 一次实验怎么跑](https://img.shields.io/badge/-05_一次实验怎么跑-0284c7?style=flat-square)
 
 ### 🧭 一次实验怎么跑
 
@@ -104,6 +118,8 @@ HCL 实验翻车，很少是因为命令敲错，而是下面这几件事没人�
 | ⑥ | AI | `display` 取证 + 通信测试 + 规范备份 + 自检 |
 
 > 生成工程几秒，下发 14 条/台，验证 6 条命令，最后拿到两份带时间戳的 `.backup.cfg`。
+
+![06 覆盖范围](https://img.shields.io/badge/-06_覆盖范围-059669?style=flat-square)
 
 ### 📚 覆盖范围
 
@@ -121,6 +137,8 @@ HCL 实验翻车，很少是因为命令敲错，而是下面这几件事没人�
 配一套 183 份资料蒸馏的知识库：`references/knowledge/` 八个分卷，实验前查机制、实验中查命令、实验后查排障，不用翻 PDF。
 
 > 命令以 Comware V7 为准；版本差异较大处，统一标注「以设备 `?` 实测为准」。
+
+![07 目录结构](https://img.shields.io/badge/-07_目录结构-64748b?style=flat-square)
 
 ### 📁 目录结构
 
@@ -157,6 +175,8 @@ h3c-skill/
 └── troubleshooting/              # 实战排错留档
 ```
 
+![08 使用条件](https://img.shields.io/badge/-08_使用条件-0891b2?style=flat-square)
+
 ### ✅ 使用条件
 
 | 条件 | 必需/可选 | 说明 |
@@ -167,9 +187,12 @@ h3c-skill/
 | 落盘目录 | 🔴 **必需** | 工程与配置保存位置，首次必须指定 |
 | 终端（Xshell / CRT / PuTTY…） | 🟡 可选 | 仅用于旁观过程；没有也能跑，会打印 telnet 命令清单 |
 
+![09 快速开始](https://img.shields.io/badge/-09_快速开始-16a34a?style=flat-square)
+
 ### 🚀 快速开始
 
-把整个 `h3c-skill/` 放进 skill 目录即可，**无需 pip 安装任何东西**：
+> [!NOTE]
+> 把整个 `h3c-skill/` 放进 skill 目录即可——**无需 `pip install`，也不需要改任何路径**。
 
 - 用户级：`~/.workbuddy/skills/h3c-skill/`
 - 项目级：`<你的项目>/.workbuddy/skills/h3c-skill/`
@@ -201,6 +224,8 @@ python scripts/h3c_skill_check.py
 
 脚本只是它手里的工具。不想记命令，把需求说清楚，Agent 会按六步主线走完。
 
+![10 实测踩坑](https://img.shields.io/badge/-10_实测踩坑-dc2626?style=flat-square)
+
 ### 🔬 实测踩坑
 
 下面每一条都是在本机真实撞过、并且已经写进代码或文档的：
@@ -215,12 +240,20 @@ python scripts/h3c_skill_check.py
 | MSR36-20 子接口不支持 `dhcp select interface` | 单臂路由用全局地址池 + `dhcp select server` |
 | agent 会话启动的 HCL 无常驻 GUI | 改为从桌面双击启动；`WinError 10061 连 16500` 是正常日志，不是故障 |
 
+> [!WARNING]
+> `tracert` 每跳全是 `*`，不是模拟器坏了。Comware 默认不发 ICMP TTL 超时和不可达，每条命令补上 `ip ttl-expires enable` 与 `ip unreachables enable` 就恢复——这两条现在是默认基线。
+
+![11 边界与不适用](https://img.shields.io/badge/-11_边界与不适用-ea580c?style=flat-square)
+
 ### 🚧 边界与不适用
 
 - ✅ **适用**：HCL 模拟器实验、Comware V7 配置与验证、教学 / 实训排障、H3C 认证备考。
 - ❌ **不适用**：设备自动开机、跨厂商命令翻译、真实物理设备带外管理、生产环境直接下发。
 
-设备开机一律人工，本工具不提供、不承诺、不尝试任何形式的自动开机。面向模拟器实验与学习；上真机前请自行评估风险并先行备份。
+> [!CAUTION]
+> 设备开机一律人工。本工具不提供、不承诺、不尝试任何形式的设备自动开机。面向模拟器实验与学习；上真机前请自行评估风险并先行备份。
+
+![12 版权与许可](https://img.shields.io/badge/-12_版权与许可-2563eb?style=flat-square)
 
 ### 📜 版权与许可
 
@@ -239,6 +272,8 @@ python scripts/h3c_skill_check.py
 > 本作品「按现状」提供，作者不对其正确性与适用性作任何担保。
 > 对真实生产设备执行配置前，请务必评估风险并做好备份。商业使用请联系作者另行授权。
 
+![13 版本说明](https://img.shields.io/badge/-13_版本说明-6b7280?style=flat-square)
+
 ### 🏷️ 版本说明
 
 | 版本 | 说明 |
@@ -252,6 +287,8 @@ python scripts/h3c_skill_check.py
 
 ## <a id="-english"></a>🇬🇧 English
 
+![01 What is this](https://img.shields.io/badge/-01_What_is_this-0e7490?style=flat-square)
+
 ### 📌 What is this
 
 A skill package that drives **H3C Cloud Lab (HCL)** through routing and switching labs. The devices are **Comware V7** MSR routers and S-series switches running inside a local simulator.
@@ -259,7 +296,10 @@ A skill package that drives **H3C Cloud Lab (HCL)** through routing and switchin
 It bundles everything a lab needs — **methodology, technical references and runnable scripts** — into one loop:
 **read the requirement → generate the project → load → power on → configure → verify → back up**.
 
-In between sits one manual gate: **powering on devices**. That is not a missing feature — starting devices inside the simulator is the experimenter's job.
+> [!IMPORTANT]
+> In between sits one manual gate: **powering on devices**. That is not a missing feature — starting devices inside the simulator is the experimenter's job.
+
+![02 What problem](https://img.shields.io/badge/-02_What_problem_does_it_solve-e11d48?style=flat-square)
 
 ### 💥 What problem does it solve
 
@@ -269,6 +309,8 @@ HCL labs rarely fail because a command is wrong. They fail because nobody owns t
 - **Every parameter triggers a prompt.** Ten confirmations later you have forgotten the lab. Here, anything with a unique derivable default is **executed directly**; only target directory, desktop entry and real conflicts are asked.
 - **Verification only runs what passes.** `display ospf peer` shows Full and the report says "all good", while the empty `tracert` quietly disappears. Here, four protocol layers are fully expanded and failures are **listed, never deleted**.
 - **Moving the folder breaks everything.** Paths are derived at runtime, so the package runs from any drive and any user.
+
+![03 Highlight](https://img.shields.io/badge/-03_Highlight-f59e0b?style=flat-square)
 
 ### ✨ Highlight
 
@@ -283,7 +325,10 @@ HCL labs rarely fail because a command is wrong. They fail because nobody owns t
 | ✅ Staged verify | Peer / interface / LSDB / routing tables + bidirectional `ping` / `tracert` |
 | 💾 Standard backup | `<device>配置文件-YYYYMM-HHMMSS.backup.cfg` |
 
-**You do exactly three things: give a directory, click "open project", power on devices by hand.**
+> [!TIP]
+> **You do exactly three things: give a directory, click "open project", power on devices by hand.**
+
+![04 Manual vs](https://img.shields.io/badge/-04_Manual_vs_this_skill-7c3aed?style=flat-square)
 
 ### 🆚 Manual vs. this skill
 
@@ -298,6 +343,8 @@ For the same two-router OSPF lab, here is where the work differs:
 | Judge success | One `ping` and call it done | Four protocol layers + bidirectional tests |
 | Back up | Copy manually, name it whatever | Standard naming, timestamp prevents overwrite |
 
+![05 How a lab runs](https://img.shields.io/badge/-05_How_a_lab_runs-0284c7?style=flat-square)
+
 ### 🧭 How a lab runs
 
 | Step | Who | What |
@@ -310,6 +357,8 @@ For the same two-router OSPF lab, here is where the work differs:
 | ⑥ | AI | `display` evidence + connectivity tests + standard backup + self-check |
 
 > Project generation takes seconds, 14 lines per device get pushed, 6 verification commands run, and two timestamped `.backup.cfg` files come out.
+
+![06 Coverage](https://img.shields.io/badge/-06_Coverage-059669?style=flat-square)
 
 ### 📚 Coverage
 
@@ -325,6 +374,8 @@ For the same two-router OSPF lab, here is where the work differs:
 A knowledge base distilled from 183 sources lives in `references/knowledge/` — eight volumes for mechanism, commands and troubleshooting, no PDF digging.
 
 > Commands follow Comware V7; where versions differ, docs say "verify with `?` on the device".
+
+![07 Structure](https://img.shields.io/badge/-07_Directory_structure-64748b?style=flat-square)
 
 ### 📁 Directory structure
 
@@ -361,6 +412,8 @@ h3c-skill/
 └── troubleshooting/
 ```
 
+![08 Requirements](https://img.shields.io/badge/-08_Requirements-0891b2?style=flat-square)
+
 ### ✅ Requirements
 
 | Requirement | Required/Optional | Notes |
@@ -371,9 +424,12 @@ h3c-skill/
 | Target directory | 🔴 **Required** | Where projects and configs live; asked once |
 | Terminal (Xshell / CRT / PuTTY…) | 🟡 Optional | Only for watching; without it a telnet command list is printed |
 
+![09 Quick start](https://img.shields.io/badge/-09_Quick_start-16a34a?style=flat-square)
+
 ### 🚀 Quick start
 
-Drop `h3c-skill/` into a skill directory — **no pip install needed**:
+> [!NOTE]
+> Drop `h3c-skill/` into a skill directory — **no `pip install`, no path edits needed**.
 
 - User-level: `~/.workbuddy/skills/h3c-skill/`
 - Project-level: `<your-project>/.workbuddy/skills/h3c-skill/`
@@ -405,6 +461,8 @@ python scripts/h3c_skill_check.py
 
 The scripts are just tools the agent holds. Describe the requirement and it walks the six steps for you.
 
+![10 Field notes](https://img.shields.io/badge/-10_Field_notes-dc2626?style=flat-square)
+
 ### 🔬 Field notes
 
 Every item below was hit for real on this machine and has been written into the code or docs:
@@ -419,12 +477,20 @@ Every item below was hit for real on this machine and has been written into the 
 | MSR36-20 sub-interfaces reject `dhcp select interface` | Use a global pool + `dhcp select server` |
 | HCL started from an agent session has no persistent GUI | Launch from the desktop instead; `WinError 10061 on 16500` is a normal log |
 
+> [!WARNING]
+> A `tracert` full of `*` is not a broken simulator. Comware does not emit ICMP TTL-exceeded or unreachable by default; adding `ip ttl-expires enable` and `ip unreachables enable` fixes it — both are in the default baseline now.
+
+![11 Scope](https://img.shields.io/badge/-11_Scope-ea580c?style=flat-square)
+
 ### 🚧 Scope
 
 - ✅ **Suitable**: HCL simulator labs, Comware V7 configuration and verification, teaching / training troubleshooting, H3C certification prep.
 - ❌ **Not suitable**: automatic power-on, cross-vendor command translation, out-of-band management of real devices, direct push to production.
 
-Powering on devices is always manual; this tool does not provide, promise or attempt automatic power-on of any kind.
+> [!CAUTION]
+> Powering on devices is always manual; this tool does not provide, promise or attempt automatic power-on of any kind.
+
+![12 License](https://img.shields.io/badge/-12_Copyright_%26_License-2563eb?style=flat-square)
 
 ### 📜 Copyright & License
 
@@ -441,6 +507,8 @@ Licensed under **Attribution-NonCommercial, derivatives allowed** (full text in 
 | 📚 **Third-party material** | Knowledge base distilled from dengfm guides, local manuals and H3C official textbooks |
 
 > Provided "AS IS" without warranty. Back up before touching real devices. Contact the author for commercial licensing.
+
+![13 Versions](https://img.shields.io/badge/-13_Version_notes-6b7280?style=flat-square)
 
 ### 🏷️ Version notes
 
