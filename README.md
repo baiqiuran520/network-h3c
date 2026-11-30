@@ -73,23 +73,25 @@ flowchart LR
 
 #### 🌱 为什么做这个
 
-最初的动机很俗：想少敲几条命令。
+最早的动机很俗：想少敲几条命令。但真正让我下决心做这个的，是另一件事——**实验在变难，而我只有一个人。**
 
-我在学 H3C 路由交换，用 HCL 做实验。两台 MSR36 直连跑 OSPF，配置加起来不到二十行，可一晚上能磨掉三个小时——不是在敲，是在等。等设备起来，等邻居变 Full，等一屏 `display` 刷完；中间还要反复确认：这条是下给 R1 的还是 R2 的？刚才那条到底生效没有？
+RS 这条线是往里长的。一开始是 VLAN、静态路由，十几条命令，一台设备跑完；往后是 OSPF 多区域、IS-IS、BGP、路由策略、IPv6 双栈，一次实验三五台设备、上百条命令、十几屏 `display`。难度不是线性涨的，是叠着涨的——协议之间互相影响，配错一条，现象可能出现在三个跟它毫不相干的地方。
 
-后来把这些活交给 AI。它确实快，但快得让人不敢信——具体怎么翻的车，下一节一条条列。
+一个人做这种实验，瓶颈很快就不是「不会」，是**精力**。配完 R1 再配 R2，回来已经记不清 R1 那个口是 `trunk` 还是 `hybrid`；盯着 `display ospf lsdb` 找一条对不上的 LSA，眼睛花了也没看出类型错在哪。人连续干两三小时一定开始漏东西，而漏掉的那一处，往往正是关键。
 
-我花了挺久才想明白问题出在哪：**它不笨，只是没人告诉它「这个实验做到什么程度才算完」。**
+所以我想要的不是一个「帮我敲命令的工具」，是**一个能和我同时开工的助手**：我盯拓扑和思路，它盯下发和回显；我没法同时看三台设备的日志，它可以；我推演到第二层就累了，它可以一轮一轮往回捋，直到把「为什么不通」定位到某一跳、某一条 `undo`。
 
-所以这个 skill 的起点不是架构图，是一份越写越长的踩坑记录。做实验做烦了，然后一条条把烦的地方堵上，最后攒成一份能直接交给任何 AI 照做的说明书。
+AI 的精力是无限的——这是它相对人真正压倒性的优势，比「知道得多」重要得多。**我想把这份不知疲倦，用在我会累的地方。**
+
+后来的事是另一回事：它确实不知疲倦，但不知疲倦地犯错。于是有了下面四条，和这个 skill。它的起点不是架构图，是一份越写越长的踩坑记录——做实验做烦了，然后一条条把烦的地方堵上，最后攒成一份能直接交给任何 AI 照做的说明书。
 
 ![02 它解决什么问题](assets/sec/02-cn.svg)
 
 ### 💥 它解决什么问题
 
-最开始的想法很简单：**让 AI 直接接进整个模拟器，把新手的门槛降下来。**
+接上一节——那个「让 AI 和我同时开工」的想法，落到具体做法上就是：**让它直接接进整个模拟器。**
 
-不用记 telnet 端口，不用背一屏 `display`，也不用搞懂 `.net` 和 `project.json` 有什么区别——你说「两台路由器跑 OSPF」，它建拓扑、下发、验证、出报告。新手第一次做实验，不该把三个小时花在「为什么 telnet 连不上」上。
+不用记 telnet 端口，不用背一屏 `display`，也不用搞懂 `.net` 和 `project.json` 有什么区别。你说「两台路由器跑 OSPF」，它建拓扑、下发、验证、出报告。会做实验的人省掉苦力，不会做的人也有个能问的入口。
 
 这个目标没变。变的是撞出来的问题越来越多，踩坑记录越写越长。下面四条是最先撞上、也最影响结果的，每条都写清当时怎么翻的车、后来怎么堵的：
 
@@ -119,7 +121,7 @@ HCL 里的设备是 VirtualBox 虚拟机，点开工程只是把拓扑画出来�
 
 **解决**：路径全部运行时推导——从脚本自身位置反推，再去 PATH 和注册表里找 HCL。换盘、换用户名、换系统语言，一个字都不用改。
 
-**四条堵完，门槛才真的降下来**：新手只要会双击、会开机、会说一句「好了」，剩下的归它管。有意思的是，它不许做的那四件事，恰好也是新手最容易被坑的四件事——后面每一节，基本都在给这四条边界补证据。
+**四条堵完，才真的能「同时开工」。** 分工是这样的：它负责下发、轮询、翻十几屏回显，不知疲倦；你负责看拓扑、判断思路、决定下一步往哪查。它不许做的那四件事，恰好也是人最容易大意的地方——后面每一节，基本都在给这四条边界补证据。
 
 ![03 核心亮点](assets/sec/03-cn.svg)
 
@@ -426,23 +428,25 @@ flowchart LR
 
 #### Why this exists
 
-The original motive was cheap: I wanted to type fewer commands.
+The earliest motive was cheap: I wanted to type fewer commands. But what actually made me commit to this was something else — **the labs keep getting harder, and there is only one of me.**
 
-I was learning H3C routing and switching, running labs in HCL. Two MSR36s, one link, one OSPF area — maybe twenty lines of configuration. A whole evening could still disappear. Not on typing: on waiting. Waiting for devices to boot, for neighbors to reach Full, for a `display` screen to finish. And on double-checking: did that command go to R1 or R2? Did it actually take effect?
+Datacom grows inward. It starts with VLANs and static routes: a dozen commands, one device, done. Then it becomes multi-area OSPF, IS-IS, BGP, route policy, IPv6 dual stack — three to five devices, a hundred-plus lines, a dozen screens of `display` per lab. The difficulty is not linear, it compounds: protocols interfere with each other, one wrong line shows up in three places that have nothing to do with it.
 
-Then I handed it to an AI. It was fast — fast enough to be worrying. Exactly how it went wrong is listed one item at a time in the next section.
+Working alone, the bottleneck stops being "I don't know it" and becomes **stamina**. Configure R1, come back to R2, and you can no longer remember whether that port on R1 was `trunk` or `hybrid`. Stare at `display ospf lsdb` hunting for one mismatched LSA until your eyes blur and you still haven't found which type is wrong. After two or three hours a person starts missing things — and the one thing you miss is usually the one that matters.
 
-It took me a while to name the real problem: **the model wasn't dumb — nobody had told it what "done" meant for this lab.**
+So what I wanted was not "a tool that types commands for me". It was **an assistant that can work at the same time as me**: I watch the topology and the reasoning, it watches the push and the echoes. I cannot read three device logs at once; it can. I get tired after two layers of deduction; it can walk the chain back round after round until "why it doesn't pass" is pinned to one hop, one `undo`.
 
-So this skill didn't start as an architecture. It started as a growing list of things that had burned me. I got tired of the same friction and closed it off one item at a time, until it became a manual any agent can follow.
+An AI's energy is unlimited — that is its one genuinely overwhelming advantage over a person, far more important than "knowing more". **I wanted that tirelessness applied exactly where I get tired.**
+
+What happened next was a different story: it is tireless, and it makes mistakes tirelessly. Hence the four sections below, and hence this skill. It did not start as an architecture; it started as a growing list of things that had burned me — I got tired of the same friction and closed it off one item at a time, until it became a manual any agent can follow.
 
 ![02 What problem does it solve](assets/sec/02-en.svg)
 
 ### 💥 What problem does it solve
 
-The original idea was simple: **wire an AI straight into the whole simulator and lower the barrier for beginners.**
+To continue from the previous section — "let the AI work alongside me" lands, concretely, on this: **wire it straight into the whole simulator.**
 
-No telnet port to remember, no screen of `display` to read, no need to care what a `.net` or a `project.json` looks like — you say "two routers, OSPF", and it builds the topology, pushes the config, verifies and hands you a report. Someone doing their first lab should not spend three hours on "why won't telnet connect".
+No telnet ports to remember, no screen of `display` to read, no need to know what a `.net` or a `project.json` is. You say "two routers, OSPF", and it builds, pushes, verifies, reports. People who already know the lab lose the grunt work; people who don't get an entry point they can ask.
 
 That goal hasn't changed. What changed is the list of things that broke along the way. These four hit first and hurt the results most — each with what actually went wrong, and what closed it:
 
@@ -472,7 +476,7 @@ The doc says `D:\h3c\HCL`; your HCL lives in `E:\tools\HCL`; the script dies on 
 
 **Fix** — every path is derived at runtime: resolved from the script's own location, then looked up in PATH and the registry. Any drive, any username, any system language, not one character to edit.
 
-**With those four closed, the barrier actually drops**: a beginner only needs to double-click, power on, and say "they're up". And the four things the skill is forbidden to do happen to be the four things that catch beginners first — most of what follows is evidence for those boundaries.
+**With those four closed, working in parallel actually works.** The split is: it pushes, polls, and scrolls through a dozen screens of echo without tiring; you watch the topology, judge the reasoning, and decide where to look next. And the four things it is forbidden to do happen to be the four places a person gets careless — most of what follows is evidence for those boundaries.
 
 ![03 Highlight](assets/sec/03-en.svg)
 
