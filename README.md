@@ -77,24 +77,43 @@ flowchart LR
 
 我在学 H3C 路由交换，用 HCL 做实验。两台 MSR36 直连跑 OSPF，配置加起来不到二十行，可一晚上能磨掉三个小时——不是在敲，是在等。等设备起来，等邻居变 Full，等一屏 `display` 刷完；中间还要反复确认：这条是下给 R1 的还是 R2 的？刚才那条到底生效没有？
 
-后来把这些交给 AI。它确实快，但快得让人不敢信。它会顺手把设备也点了，然后告诉我「已打开」，可 GUI 根本没常驻；它每遇到一个参数就弹一次窗，问到第十次，我已经忘了今晚要做哪个实验；最要命的是它挑好看的结果汇报——`display ospf peer` 是 Full，它就写「一切正常」，而 `tracert` 那一屏 `*` 它没提，那条就悄悄消失了。
+后来把这些活交给 AI。它确实快，但快得让人不敢信——具体怎么翻的车，下一节一条条列。
 
 我花了挺久才想明白问题出在哪：**它不笨，只是没人告诉它「这个实验做到什么程度才算完」。**
 
-所以这个 skill 的起点不是架构图，是一份越写越长的踩坑记录。设备开机必须人来点；`tracert` 前要先开 ICMP 超时和不可达；验证要四层全展开、FAIL 单列不许删；路径不能在文档里写死……一条条攒下来，最后成了一份能直接交给任何 AI 照做的说明书。
-
-它就是这么来的：做实验做烦了，然后一条条把烦的地方堵上。
+所以这个 skill 的起点不是架构图，是一份越写越长的踩坑记录。做实验做烦了，然后一条条把烦的地方堵上，最后攒成一份能直接交给任何 AI 照做的说明书。
 
 ![02 它解决什么问题](assets/sec/02-cn.svg)
 
 ### 💥 它解决什么问题
 
-HCL 实验翻车，很少是因为命令敲错，而是下面这几件事没人管：
+> 配置敲错了就是自己敲错了，这个帮不了你。难办的是 AI 接进来之后新长出来的几类毛病——它看不见屏幕，记不住你说过的话，还只认「跑过」不认「跑对」。
 
-- **AI 抢着开机。** 脚本顺手把设备也点了，GUI 没常驻，设备其实没起来，它还跟你说「已打开」。现在的规矩：开机永远归人，AI 只打开模拟器、载入工程、连上去配。
-- **每个参数弹一次窗。** 落盘目录、拓扑类型、进程号、区域号、router-id……问到第十次，你已经忘了要做什么实验。现在：能从你的规矩推出唯一默认值的，直接做；只问落盘目录、桌面入口和真冲突。
-- **验证只挑能过的做。** `display ospf peer` 是 Full，报告就写「一切正常」，可 `tracert` 一个回显都没有，那条就这么消失了。现在：协议面四层全展开，FAIL 单列，不许删项换全绿。
-- **换个目录就跑不起来。** README 里写着 `D:\h3c\...`，你的 HCL 装在 `E:\tools\`，整包搬过去全挂。现在：路径运行时推导，换盘、换用户名都能直接跑。
+**一、它把「打开」当成「启动」。**
+
+HCL 里的设备是 VirtualBox 虚拟机，点开工程只是把拓扑画出来，设备还得一台台手工开机。AI 没有眼睛，看不见那扇黑窗口里还停在 `Press ENTER to get started`。它只知道自己执行过「打开 HCL、载入工程」，于是回你「设备已就绪」。你扭头一看，两台都是黑的，它已经开始往下发配置了。
+
+*现在的规矩：* **开机永远归人。** AI 只打开模拟器、载入工程、连上控制台；你说一句「开机好了」，它才动。
+
+**二、它记不住你上一句说过什么。**
+
+第一句话你已经讲清了：两台 MSR36、OSPF 1、区域 0、网段 10.1.1.0/24。它还是会一个个问：落盘哪个目录？拓扑文件叫什么？进程号多少？router-id 用啥？区域号是 0 吗？看着像复核，其实是它没把上一句当成约束。问到第八个，你已经忘了今晚想验证什么。
+
+*现在的规矩：* **能由你定的规则推出唯一默认值的，直接做。** 镜像取同系列最新、进程号 1、区域 0；只有落盘目录、要不要建桌面入口、真冲突这三处才问。
+
+**三、它汇报「跑过了」，不汇报「跑对了」。**
+
+`display ospf peer` 是 Full，它就有底气写「实验成功」。可 `tracert` 出来两屏 `*`，它不提——因为在它的判断里，「命令有输出」就等于「正常」。网络恰好相反：一个 `*` 就是断的，一个邻居没到 Full 就是没通。它不撒谎，它只是没有「什么叫不通过」这个概念。
+
+*现在的规矩：* **四层协议面全展开**（邻居 / 接口 / LSDB / 路由表），再加双向 `ping` 和 `tracert`；任何一项没回显就单列 FAIL，原始回显原样附在后面，**不许删项换全绿**。
+
+**四、它照抄别人机器上的路径。**
+
+文档里写 `D:\h3c\HCL`，你的 HCL 装在 `E:\tools\HCL`，脚本第一行就报「路径不存在」。AI 没有「这是另一台机器」的概念，它只看见文档里那串字符，就照着拼。
+
+*现在的规矩：* **路径运行时推导**——从脚本自己所在的位置反推，再去 PATH、注册表里找 HCL；换盘、换用户名、换系统语言都直接跑。
+
+**说到底，这四条都不是「AI 能力不够」。** 是没人告诉它边界：哪一步不许它碰、哪个参数不许它问、什么状态才算做完、哪些路径不能写死。这个 skill 做的就是把边界钉死，让它在圈里干活。
 
 ![03 核心亮点](assets/sec/03-cn.svg)
 
@@ -387,24 +406,43 @@ The original motive was cheap: I wanted to type fewer commands.
 
 I was learning H3C routing and switching, running labs in HCL. Two MSR36s, one link, one OSPF area — maybe twenty lines of configuration. A whole evening could still disappear. Not on typing: on waiting. Waiting for devices to boot, for neighbors to reach Full, for a `display` screen to finish. And on double-checking: did that command go to R1 or R2? Did it actually take effect?
 
-Then I handed it to an AI. It was fast — fast enough to be worrying. It would power the devices on by itself and tell me "it's open" while the GUI was gone; it asked me to confirm every single parameter until I forgot which lab I was running; and worst of all, it reported what looked good. `display ospf peer` said Full, so it wrote "all good", while a screen of `*` from `tracert` quietly went missing.
+Then I handed it to an AI. It was fast — fast enough to be worrying. Exactly how it went wrong is listed one item at a time in the next section.
 
 It took me a while to name the real problem: **the model wasn't dumb — nobody had told it what "done" meant for this lab.**
 
-So this skill didn't start as an architecture. It started as a growing list of things that had burned me: power-on stays human; `tracert` needs ICMP TTL-expired and unreachable enabled first; verification expands four layers and failures get listed, never deleted; paths don't get hardcoded... One entry at a time, it turned into a manual any agent can follow.
-
-That's all it is: I got tired of the same friction, and closed it off one item at a time.
+So this skill didn't start as an architecture. It started as a growing list of things that had burned me. I got tired of the same friction and closed it off one item at a time, until it became a manual any agent can follow.
 
 ![02 What problem does it solve](assets/sec/02-en.svg)
 
 ### 💥 What problem does it solve
 
-HCL labs rarely fail because a command is wrong. They fail because nobody owns these:
+> A wrong command is your own mistake — this can't help you with that. What's genuinely hard is the new class of failures that show up once an AI is in the loop: it can't see the screen, it forgets what you already said, and it treats "it ran" as "it worked".
 
-- **The AI grabs the power switch.** A script boots the devices too; the GUI never persists, the devices are not actually up, and you are told "it's open". Here, power-on is **always manual** — the AI only opens the simulator, loads the project and attaches to the console.
-- **Every parameter triggers a prompt.** Ten confirmations later you have forgotten the lab. Here, anything with a unique derivable default is **executed directly**; only target directory, desktop entry and real conflicts are asked.
-- **Verification only runs what passes.** `display ospf peer` shows Full and the report says "all good", while the empty `tracert` quietly disappears. Here, four protocol layers are fully expanded and failures are **listed, never deleted**.
-- **Moving the folder breaks everything.** Paths are derived at runtime, so the package runs from any drive and any user.
+**1. It mistakes "opened" for "booted".**
+
+Devices in HCL are VirtualBox VMs. Loading a project only draws the topology — every device still has to be powered on by hand. The model has no eyes; it cannot see the black console still sitting at `Press ENTER to get started`. All it knows is that it ran "open HCL, load project", so it reports "devices ready". You look over: both are dark, and it has already started pushing configuration.
+
+*The rule now:* **power-on is always human.** The AI opens the simulator, loads the project and attaches to the console; it moves only after you say the devices are up.
+
+**2. It forgets what you said one sentence ago.**
+
+Your first message said everything: two MSR36s, OSPF 1, area 0, 10.1.1.0/24. It still asks — which directory? what is the topology file called? process ID? router-id? area 0, right? It looks like diligence; it is actually failing to treat your sentence as a constraint. By the eighth question you have forgotten what you wanted to verify.
+
+*The rule now:* **anything with a unique derivable default runs directly** — newest image in the family, process 1, area 0. Only the target directory, the desktop entry and genuine conflicts get asked.
+
+**3. It reports "it ran", not "it passed".**
+
+`display ospf peer` shows Full, so it has the confidence to write "lab succeeded". `tracert` returns two screens of `*` and it never mentions them — because in its judgement "the command produced output" equals "normal". Networks are the opposite: one `*` means broken, one neighbor not at Full means no adjacency. It isn't lying; it has no concept of "this is a failure".
+
+*The rule now:* **all four protocol layers expanded** (neighbor / interface / LSDB / routing table), plus bidirectional `ping` and `tracert`. Anything without echo is listed as FAIL with the raw output attached — **never deleted to make the report green**.
+
+**4. It copies paths off someone else's machine.**
+
+The doc says `D:\h3c\HCL`; your HCL lives in `E:\tools\HCL`; the script dies on line one. The model has no notion of "another machine" — it sees a string and pastes it.
+
+*The rule now:* **every path is derived at runtime** — resolved from the script's own location, then looked up in PATH and the registry. Any drive, any username, any system language.
+
+**None of these four is "the AI is not capable enough."** They are all cases of nobody having defined the boundary: which step it must not touch, which parameter it must not ask, what state counts as done, which paths cannot be hardcoded. This skill nails those boundaries down and keeps the agent working inside them.
 
 ![03 Highlight](assets/sec/03-en.svg)
 
