@@ -26,42 +26,60 @@
 
 ## 目录 / Table of Contents
 
-| | | |
-|:---:|:---:|:---:|
-| ① [它解决什么问题](#-它解决什么问题) | ② [六大核心功能](#-六大核心功能) | ③ [和你手动做的区别](#-和你手动做的区别) |
-| ④ [一次实验怎么跑](#-一次实验怎么跑) | ⑤ [覆盖范围](#-覆盖范围) | ⑥ [使用条件](#-使用条件) |
-| ⑦ [目录结构](#-目录结构) | ⑧ [快速开始](#-快速开始) | ⑨ [实测踩坑](#-实测踩坑) |
-| ⑩ [边界与不适用](#-边界与不适用) | ⑪ [版权与许可](#-版权与许可) | ⑫ [版本说明](#-版本说明) |
+- [这是什么](#-这是什么)
+- [它解决什么问题](#-它解决什么问题)
+- [核心亮点](#-核心亮点)
+- [和你手动做的区别](#-和你手动做的区别)
+- [一次实验怎么跑](#-一次实验怎么跑)
+- [覆盖范围](#-覆盖范围)
+- [目录结构](#-目录结构)
+- [使用条件](#-使用条件)
+- [快速开始](#-快速开始)
+- [实测踩坑](#-实测踩坑)
+- [边界与不适用](#-边界与不适用)
+- [版权与许可](#-版权与许可)
+- [版本说明](#-版本说明)
 
 ---
 
 ## <a id="-中文-chinese"></a>🇨🇳 中文
 
+### 📌 这是什么
+
+一个用于驱动 **H3C Cloud Lab（HCL）** 完成路由交换实验的技能包（Skill）。设备侧是 **Comware V7** 的 MSR 路由器与 S 系列交换机，实验跑在本机模拟器里。
+
+它把一次实验所需的全部能力，沉淀为 **「方法论 + 技术参考 + 可运行脚本」** 三合一，覆盖从
+**读需求 → 生成工程 → 载入 → 开机 → 配置 → 验证 → 备份** 的完整闭环。
+
+中间只留一道人工闸门：**设备开机**。这不是能力不足，是刻意设计的边界——模拟器里开机是实验者的动作，工具不该代劳。
+
 ### 💥 它解决什么问题
 
-HCL 实验翻车，很少是命令敲错，而是这几件事没人管——
+HCL 实验翻车，很少是因为命令敲错，而是下面这几件事没人管：
 
-| 你可能遇到 | 它怎么处理 |
-|:---|:---|
-| 脚本顺手把设备也开了，结果 GUI 没常驻，你还以为起来了 | 设备开机**永远人工**，AI 只打开模拟器、载入工程、连上去配置 |
-| 每个参数弹一次确认，十次之后你已经忘了要做什么实验 | 能推出唯一默认值的**直接做**，只有落盘目录 / 建桌面入口 / 真冲突才问 |
-| 验证只挑能过的 `display`，`tracert` 没回显就默默消失 | 协议面四层全展开 + 双向 `ping` / `tracert`，**FAIL 单列不删** |
-| 换台机器、换个盘符，脚本全挂 | 路径运行时推导，整包搬到任何盘、任何用户名都能跑 |
+- **AI 抢着开机。** 脚本顺手把设备也点了，结果 GUI 没常驻，设备其实没起来，它还告诉你「已打开」。所以这里的设备开机**永远人工**，AI 只负责打开模拟器、载入工程、连上去配置。
+- **每个参数弹一次窗。** 落盘目录、拓扑类型、进程号、区域号、router-id……十次确认之后，你已经忘了要做什么实验。所以能由固化规则推出唯一默认值的**直接做**，只有落盘目录、建桌面入口、真冲突才问。
+- **验证只挑能过的做。** `display ospf peer` 是 Full，报告就写「全部正常」，可 `tracert` 一个回显都没有，那条默默消失了。所以协议面四层全展开，FAIL 单列，**不许删项换全绿**。
+- **换个目录就跑不起来。** README 里写着 `D:\h3c\...`，你的 HCL 装在 `E:\tools\`，整包搬过去脚本全挂。所以路径运行时推导，搬到任何盘、任何用户名都能跑。
 
-### ✨ 六大核心功能
+### ✨ 核心亮点
 
-| 功能 | 解决什么 | 你怎么用 |
-|:---|:---|:---|
-| 🏗️ **拓扑生成** | 不用手拖节点、不用自己挑镜像 | 一段描述 → `.net` + `project.json` + `DeviceConfig/*.cfg`；镜像同型号系列自动取最新 |
-| 🖥️ **项目索引** | 不用记路径、不用翻「最近打开」 | 双击 `HCL-Launcher.bat`，网页里点卡片即载入 |
-| 🔌 **端口识别** | 不用挨个 telnet 试「哪个端口是哪台」 | 开机后自动扫 `30001+`，按 sysname 认设备，输出映射表 |
-| ⚙️ **批量下发** | 不用逐台逐条敲，不怕漏命令 | 一条命令下发，逐条回显可见，末尾统一 `save force` |
-| ✅ **分阶段验证** | 不用凭「ping 通了」判断实验成功 | 邻居 / 接口 / LSDB / 路由四层 + 双向 `ping` / `tracert` |
-| 💾 **规范备份** | 不用怕覆盖上一次的配置 | 自动命名 `<设备>配置文件-YYYYMM-HHMMSS.backup.cfg` |
+> 给一段拓扑描述 + 一个落盘目录，剩下的它来做——
+
+| 阶段 | 自动完成 |
+|:---:|:---|
+| 🏗️ 生成工程 | `topo.json` → `.net` + `project.json` + `DeviceConfig/*.cfg`，镜像在同型号系列内自动取最新 |
+| 🖥️ 索引载入 | Web UI 全局扫本机 `.net`，点卡片即载入，不用记路径 |
+| 🔌 端口识别 | 按 PID 扫 `30001+`，再用 sysname 认设备，免手动对端口 |
+| ⚙️ 批量下发 | dry-run 预演 → 逐条下发并回收显 → `save force` |
+| ✅ 分阶段验证 | 邻居 / 接口 / LSDB / 路由四层 + 双向 `ping` / `tracert` |
+| 💾 规范备份 | `<设备名>配置文件-YYYYMM-HHMMSS.backup.cfg` |
 
 **你只做三件事：给一个目录、点一次「打开工程」、手工把设备开机。**
 
 ### 🆚 和你手动做的区别
+
+同一套 OSPF 双机实验，手动和用它，差别主要在这几个环节：
 
 | 环节 | 手动做 | 用它 |
 |:---|:---|:---|
@@ -72,7 +90,9 @@ HCL 实验翻车，很少是命令敲错，而是这几件事没人管——
 | 判断通没通 | `ping` 一下，通了就算完 | 四层协议面 + 双向通信测试 |
 | 备份 | 手动复制，名字随手起 | 规范命名，时间戳防覆盖 |
 
-### 🚀 一次实验怎么跑
+### 🧭 一次实验怎么跑
+
+以两台 MSR36-20 直连跑 OSPF 为例，完整走一遍：
 
 | 步 | 谁做 | 做什么 |
 |:---:|:---:|:---|
@@ -83,9 +103,11 @@ HCL 实验翻车，很少是命令敲错，而是这几件事没人管——
 | ⑤ | AI | 扫端口 → 逐条下发 → `save force` |
 | ⑥ | AI | `display` 取证 + 通信测试 + 规范备份 + 自检 |
 
-> 以两台 MSR36-20 跑 OSPF 为例：生成工程几秒，下发 14 条/台，验证 6 条命令，最后拿到两份带时间戳的 `.backup.cfg`。
+> 生成工程几秒，下发 14 条/台，验证 6 条命令，最后拿到两份带时间戳的 `.backup.cfg`。
 
 ### 📚 覆盖范围
+
+从二层转发到 IPv6 双栈，从配置到排障，覆盖 RS 主线：
 
 | 层次 | 主题 |
 |:---|:---|
@@ -96,19 +118,13 @@ HCL 实验翻车，很少是命令敲错，而是这几件事没人管——
 | 广域与 IPv6 | PPP、PPPoE、IPv6 地址与路由、OSPFv3、DHCPv6 |
 | 排障 | 邻居不建立、路由不优、VLAN 不通、聚合不齐、VRRP 双主 |
 
+配一套 183 份资料蒸馏的知识库：`references/knowledge/` 八个分卷，实验前查机制、实验中查命令、实验后查排障，不用翻 PDF。
+
 > 命令以 Comware V7 为准；版本差异较大处，统一标注「以设备 `?` 实测为准」。
 
-### ✅ 使用条件
-
-| 条件 | 必需/可选 | 说明 |
-| --- | :---: | --- |
-| Python 3 | 🔴 **必需** | 脚本仅用标准库（socket / json / subprocess），无需 pip |
-| HCL + VirtualBox | 🔴 **必需** | 模拟器与工程载入的前提 |
-| 设备镜像（.vdi） | 🔴 **必需** | 首次实验需在 HCL 里导入 |
-| 落盘目录 | 🔴 **必需** | 工程与配置保存位置，首次必须指定 |
-| 终端（Xshell / CRT / PuTTY…） | 🟡 可选 | 仅用于旁观过程；没有也能跑，会打印 telnet 命令清单 |
-
 ### 📁 目录结构
+
+日常只会碰两个地方：**双击 `webui/HCL-Launcher.bat`**，和**改 `scripts/lab_config.json`**。其余目录是给 AI 和排障用的。
 
 ```
 h3c-skill/
@@ -141,9 +157,19 @@ h3c-skill/
 └── troubleshooting/              # 实战排错留档
 ```
 
+### ✅ 使用条件
+
+| 条件 | 必需/可选 | 说明 |
+| --- | :---: | --- |
+| Python 3 | 🔴 **必需** | 脚本仅用标准库（socket / json / subprocess），无需 pip |
+| HCL + VirtualBox | 🔴 **必需** | 模拟器与工程载入的前提 |
+| 设备镜像（.vdi） | 🔴 **必需** | 首次实验需在 HCL 里导入 |
+| 落盘目录 | 🔴 **必需** | 工程与配置保存位置，首次必须指定 |
+| 终端（Xshell / CRT / PuTTY…） | 🟡 可选 | 仅用于旁观过程；没有也能跑，会打印 telnet 命令清单 |
+
 ### 🚀 快速开始
 
-把整个 `h3c-skill/` 放进 skill 目录，**无需 pip 安装任何东西**：
+把整个 `h3c-skill/` 放进 skill 目录即可，**无需 pip 安装任何东西**：
 
 - 用户级：`~/.workbuddy/skills/h3c-skill/`
 - 项目级：`<你的项目>/.workbuddy/skills/h3c-skill/`
@@ -173,9 +199,13 @@ python scripts/backup_config.py --config lab_config.json
 python scripts/h3c_skill_check.py
 ```
 
+脚本只是它手里的工具。不想记命令，把需求说清楚，Agent 会按六步主线走完。
+
 ### 🔬 实测踩坑
 
-| 现象 | 结论 / 处理 |
+下面每一条都是在本机真实撞过、并且已经写进代码或文档的：
+
+| 现象 | 处理 |
 |:---|:---|
 | 设备 telnet 在 `30001+` | 每次重扫，不硬编码；旧版本可能在 `2000` 段 |
 | 首次开机卡自动配置向导 | `connect.py` 内置「回车 + `Ctrl+C` + 回车」唤醒 |
@@ -187,13 +217,10 @@ python scripts/h3c_skill_check.py
 
 ### 🚧 边界与不适用
 
-| | 内容 |
-|:---:|:---|
-| ✅ **适用** | HCL 模拟器实验、Comware V7 配置与验证、教学 / 实训排障、H3C 认证备考 |
-| ❌ **不适用** | 设备自动开机、跨厂商命令翻译、真实物理设备带外管理、生产环境直接下发 |
+- ✅ **适用**：HCL 模拟器实验、Comware V7 配置与验证、教学 / 实训排障、H3C 认证备考。
+- ❌ **不适用**：设备自动开机、跨厂商命令翻译、真实物理设备带外管理、生产环境直接下发。
 
-- 设备开机一律人工，本工具不提供、不承诺、不尝试任何形式的自动开机。
-- 面向模拟器实验与学习；上真机前请自行评估风险并先行备份。
+设备开机一律人工，本工具不提供、不承诺、不尝试任何形式的自动开机。面向模拟器实验与学习；上真机前请自行评估风险并先行备份。
 
 ### 📜 版权与许可
 
@@ -225,31 +252,42 @@ python scripts/h3c_skill_check.py
 
 ## <a id="-english"></a>🇬🇧 English
 
+### 📌 What is this
+
+A skill package that drives **H3C Cloud Lab (HCL)** through routing and switching labs. The devices are **Comware V7** MSR routers and S-series switches running inside a local simulator.
+
+It bundles everything a lab needs — **methodology, technical references and runnable scripts** — into one loop:
+**read the requirement → generate the project → load → power on → configure → verify → back up**.
+
+In between sits one manual gate: **powering on devices**. That is not a missing feature — starting devices inside the simulator is the experimenter's job.
+
 ### 💥 What problem does it solve
 
-HCL labs rarely fail because a command is wrong — they fail because nobody owns these:
+HCL labs rarely fail because a command is wrong. They fail because nobody owns these:
 
-| What you hit | What it does |
-|:---|:---|
-| A script powers on devices too, the GUI never persists, and you think it's up | **Power-on is always manual**; the AI only opens the simulator, loads the project, attaches to the console |
-| Every parameter triggers a confirmation — ten prompts later you forget the lab | Anything with a unique derivable default is **executed directly**; only target dir, desktop entry and real conflicts are asked |
-| Verification only runs `display` commands that pass; the empty `tracert` quietly disappears | Four protocol layers fully expanded + bidirectional `ping` / `tracert`; **failures listed, never deleted** |
-| Moving to another machine or drive breaks every script | Paths are derived at runtime; the package runs from any drive, any user |
+- **The AI grabs the power switch.** A script boots the devices too; the GUI never persists, the devices are not actually up, and you are told "it's open". Here, power-on is **always manual** — the AI only opens the simulator, loads the project and attaches to the console.
+- **Every parameter triggers a prompt.** Ten confirmations later you have forgotten the lab. Here, anything with a unique derivable default is **executed directly**; only target directory, desktop entry and real conflicts are asked.
+- **Verification only runs what passes.** `display ospf peer` shows Full and the report says "all good", while the empty `tracert` quietly disappears. Here, four protocol layers are fully expanded and failures are **listed, never deleted**.
+- **Moving the folder breaks everything.** Paths are derived at runtime, so the package runs from any drive and any user.
 
-### ✨ Six core capabilities
+### ✨ Highlight
 
-| Capability | What it solves | How you use it |
-|:---|:---|:---|
-| 🏗️ **Topology generation** | No dragging nodes, no picking images by hand | A short description → `.net` + `project.json` + `DeviceConfig/*.cfg`; newest image within the same model family |
-| 🖥️ **Project index** | No remembering paths, no digging through "recent" | Double-click `HCL-Launcher.bat`, click a card in the Web UI |
-| 🔌 **Port mapping** | No telnet-ing every port to guess which is which | Scans `30001+` after boot, identifies devices by sysname, prints the map |
-| ⚙️ **Batch push** | No typing line by line, no missed commands | One command, echo visible per line, `save force` at the end |
-| ✅ **Staged verification** | No judging success by "ping works" | Peer / interface / LSDB / routing + bidirectional `ping` / `tracert` |
-| 💾 **Standard backup** | No fear of overwriting the previous config | `<device>配置文件-YYYYMM-HHMMSS.backup.cfg` |
+> Give it a topology description and a target directory —
+
+| Stage | Automated |
+|:---:|:---|
+| 🏗️ Build | `topo.json` → `.net` + `project.json` + `DeviceConfig/*.cfg`; newest image within the same model family |
+| 🖥️ Index & load | Web UI scans every local `.net`; click a card to load |
+| 🔌 Port mapping | Scan `30001+` by PID, identify devices by sysname — no manual mapping |
+| ⚙️ Push config | dry-run → line-by-line push with echo → `save force` |
+| ✅ Staged verify | Peer / interface / LSDB / routing tables + bidirectional `ping` / `tracert` |
+| 💾 Standard backup | `<device>配置文件-YYYYMM-HHMMSS.backup.cfg` |
 
 **You do exactly three things: give a directory, click "open project", power on devices by hand.**
 
 ### 🆚 Manual vs. this skill
+
+For the same two-router OSPF lab, here is where the work differs:
 
 | Step | By hand | With this skill |
 |:---|:---|:---|
@@ -260,7 +298,7 @@ HCL labs rarely fail because a command is wrong — they fail because nobody own
 | Judge success | One `ping` and call it done | Four protocol layers + bidirectional tests |
 | Back up | Copy manually, name it whatever | Standard naming, timestamp prevents overwrite |
 
-### 🚀 How a lab runs
+### 🧭 How a lab runs
 
 | Step | Who | What |
 |:---:|:---:|:---|
@@ -270,6 +308,8 @@ HCL labs rarely fail because a command is wrong — they fail because nobody own
 | ④ | You | **Power on devices**, then tell the AI |
 | ⑤ | AI | Scan ports → push line by line → `save force` |
 | ⑥ | AI | `display` evidence + connectivity tests + standard backup + self-check |
+
+> Project generation takes seconds, 14 lines per device get pushed, 6 verification commands run, and two timestamped `.backup.cfg` files come out.
 
 ### 📚 Coverage
 
@@ -282,17 +322,13 @@ HCL labs rarely fail because a command is wrong — they fail because nobody own
 | WAN & IPv6 | PPP, PPPoE, IPv6 addressing & routing, OSPFv3, DHCPv6 |
 | Troubleshooting | Peers not forming, suboptimal routes, VLAN unreachable, aggregation mismatch, VRRP dual-master |
 
-### ✅ Requirements
+A knowledge base distilled from 183 sources lives in `references/knowledge/` — eight volumes for mechanism, commands and troubleshooting, no PDF digging.
 
-| Requirement | Required/Optional | Notes |
-| --- | :---: | --- |
-| Python 3 | 🔴 **Required** | Stdlib only (socket / json / subprocess); no pip |
-| HCL + VirtualBox | 🔴 **Required** | Base for the simulator and project loading |
-| Device images (.vdi) | 🔴 **Required** | Import into HCL before the first lab |
-| Target directory | 🔴 **Required** | Where projects and configs live; asked once |
-| Terminal (Xshell / CRT / PuTTY…) | 🟡 Optional | Only for watching; without it a telnet command list is printed |
+> Commands follow Comware V7; where versions differ, docs say "verify with `?` on the device".
 
 ### 📁 Directory structure
+
+Day to day you only touch two things: **double-click `webui/HCL-Launcher.bat`**, and **edit `scripts/lab_config.json`**. Everything else serves the AI and troubleshooting.
 
 ```
 h3c-skill/
@@ -324,6 +360,16 @@ h3c-skill/
 │   └── knowledge/                # 8 distilled volumes
 └── troubleshooting/
 ```
+
+### ✅ Requirements
+
+| Requirement | Required/Optional | Notes |
+| --- | :---: | --- |
+| Python 3 | 🔴 **Required** | Stdlib only (socket / json / subprocess); no pip |
+| HCL + VirtualBox | 🔴 **Required** | Base for the simulator and project loading |
+| Device images (.vdi) | 🔴 **Required** | Import into HCL before the first lab |
+| Target directory | 🔴 **Required** | Where projects and configs live; asked once |
+| Terminal (Xshell / CRT / PuTTY…) | 🟡 Optional | Only for watching; without it a telnet command list is printed |
 
 ### 🚀 Quick start
 
@@ -357,7 +403,11 @@ python scripts/backup_config.py --config lab_config.json
 python scripts/h3c_skill_check.py
 ```
 
+The scripts are just tools the agent holds. Describe the requirement and it walks the six steps for you.
+
 ### 🔬 Field notes
+
+Every item below was hit for real on this machine and has been written into the code or docs:
 
 | Symptom | Handling |
 |:---|:---|
@@ -371,10 +421,10 @@ python scripts/h3c_skill_check.py
 
 ### 🚧 Scope
 
-| | Content |
-|:---:|:---|
-| ✅ **Suitable** | HCL simulator labs, Comware V7 configuration & verification, teaching / training troubleshooting, H3C certification prep |
-| ❌ **Not suitable** | Automatic power-on, cross-vendor command translation, out-of-band management of real devices, direct push to production |
+- ✅ **Suitable**: HCL simulator labs, Comware V7 configuration and verification, teaching / training troubleshooting, H3C certification prep.
+- ❌ **Not suitable**: automatic power-on, cross-vendor command translation, out-of-band management of real devices, direct push to production.
+
+Powering on devices is always manual; this tool does not provide, promise or attempt automatic power-on of any kind.
 
 ### 📜 Copyright & License
 
