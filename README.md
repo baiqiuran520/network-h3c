@@ -52,6 +52,20 @@
 > [!IMPORTANT]
 > 中间只留一道人工闸门：**设备开机**。这不是能力不足，是刻意设计的边界——模拟器里开机是实验者的动作，工具不该代劳。
 
+整条链路长这样——除了橙色那一步，其余全由脚本完成：
+
+```mermaid
+flowchart LR
+    A["读需求<br/>查冲突 · 报边界"] --> B["生成工程<br/>.net / project.json / cfg"]
+    B --> C["载入 HCL<br/>Web UI 点卡片"]
+    C --> D["设备开机<br/>唯一人工闸门"]
+    D --> E["扫描端口<br/>30001+ 认 sysname"]
+    E --> F["批量下发<br/>逐条回显 → save force"]
+    F --> G["四层取证<br/>+ 双向通信测试"]
+    G --> H["规范备份<br/>时间戳 .backup.cfg"]
+    style D fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e
+```
+
 ![02 它解决什么问题](https://img.shields.io/badge/-02_它解决什么问题-e11d48?style=flat-square)
 
 ### 💥 它解决什么问题
@@ -100,7 +114,23 @@ HCL 实验翻车，很少是因为命令敲错，而是下面这几件事没人�
 
 ### 🧭 一次实验怎么跑
 
-以两台 MSR36-20 直连跑 OSPF 为例，完整走一遍：
+以两台 MSR36-20 直连跑 OSPF 为例，完整走一遍。先把「谁做什么」看清：
+
+```mermaid
+flowchart TD
+    A["① AI 读需求<br/>查冲突 · 第一句报能力边界"]
+    subgraph YOU["中间四步由你完成"]
+        B["② 给一个落盘目录"]
+        C["③ 双击 bat → Web UI 点项目"]
+        D["④ 手工开机"]
+    end
+    subgraph BOT["最后两步回到 AI"]
+        E["⑤ 扫端口 · 逐条下发 · save force"]
+        F["⑥ display 取证 · 通信测试 · 备份 · 自检"]
+    end
+    A --> B --> C --> D --> E --> F
+    style D fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e
+```
 
 | 步 | 谁做 | 做什么 |
 |:---:|:---:|:---|
@@ -112,6 +142,24 @@ HCL 实验翻车，很少是因为命令敲错，而是下面这几件事没人�
 | ⑥ | AI | `display` 取证 + 通信测试 + 规范备份 + 自检 |
 
 > 生成工程几秒，下发 14 条/台，验证 6 条命令，最后拿到两份带时间戳的 `.backup.cfg`。
+
+「跑完」不等于「跑对」。取证链路是固定的六层，少一层都不算完：
+
+```mermaid
+flowchart TD
+    S["配置下发完成"] --> L1["① 邻居<br/>display ospf peer verbose"]
+    L1 --> L2["② 接口<br/>display ospf interface"]
+    L2 --> L3["③ LSDB<br/>display ospf lsdb"]
+    L3 --> L4["④ 路由表<br/>display ospf routing"]
+    L4 --> P["⑤ 双向 ping -a"]
+    P --> T["⑥ 双向 tracert -a"]
+    T --> Q{"全部有回显?"}
+    Q -->|是| OK["出报告 + 规范备份"]
+    Q -->|否| NG["FAIL 单列<br/>原始回显保留"]
+    style Q fill:#e0f2fe,stroke:#0284c7
+    style OK fill:#dcfce7,stroke:#16a34a
+    style NG fill:#fee2e2,stroke:#dc2626
+```
 
 ![06 覆盖范围](https://img.shields.io/badge/-06_覆盖范围-059669?style=flat-square)
 
@@ -293,6 +341,20 @@ It bundles everything a lab needs — **methodology, technical references and ru
 > [!IMPORTANT]
 > In between sits one manual gate: **powering on devices**. That is not a missing feature — starting devices inside the simulator is the experimenter's job.
 
+Here is the whole loop — every step is scripted except the amber one:
+
+```mermaid
+flowchart LR
+    A["Read requirement<br/>check conflicts · state limits"] --> B["Build project<br/>.net / project.json / cfg"]
+    B --> C["Load into HCL<br/>click a card in Web UI"]
+    C --> D["Power on devices<br/>the only manual gate"]
+    D --> E["Scan ports<br/>30001+ · match sysname"]
+    E --> F["Push config<br/>per-line echo → save force"]
+    F --> G["Four-layer evidence<br/>+ bidirectional tests"]
+    G --> H["Standard backup<br/>timestamped .backup.cfg"]
+    style D fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e
+```
+
 ![02 What problem](https://img.shields.io/badge/-02_What_problem_does_it_solve-e11d48?style=flat-square)
 
 ### 💥 What problem does it solve
@@ -341,6 +403,24 @@ For the same two-router OSPF lab, here is where the work differs:
 
 ### 🧭 How a lab runs
 
+A two-router OSPF lab, end to end. First, who does what:
+
+```mermaid
+flowchart TD
+    A["① AI reads the requirement<br/>checks conflicts · states limits"]
+    subgraph YOU["the middle four steps are yours"]
+        B["② give a target directory"]
+        C["③ double-click bat → Web UI → click project"]
+        D["④ power on devices"]
+    end
+    subgraph BOT["the last two come back to AI"]
+        E["⑤ scan ports · push line by line · save force"]
+        F["⑥ display evidence · connectivity · backup · self-check"]
+    end
+    A --> B --> C --> D --> E --> F
+    style D fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e
+```
+
 | Step | Who | What |
 |:---:|:---:|:---|
 | ① | AI | Read requirements, check conflicts, state boundaries first |
@@ -351,6 +431,24 @@ For the same two-router OSPF lab, here is where the work differs:
 | ⑥ | AI | `display` evidence + connectivity tests + standard backup + self-check |
 
 > Project generation takes seconds, 14 lines per device get pushed, 6 verification commands run, and two timestamped `.backup.cfg` files come out.
+
+"It finished" is not "it worked". Evidence is collected in a fixed six-layer chain:
+
+```mermaid
+flowchart TD
+    S["config pushed"] --> L1["① peers<br/>display ospf peer verbose"]
+    L1 --> L2["② interfaces<br/>display ospf interface"]
+    L2 --> L3["③ LSDB<br/>display ospf lsdb"]
+    L3 --> L4["④ routing table<br/>display ospf routing"]
+    L4 --> P["⑤ bidirectional ping -a"]
+    P --> T["⑥ bidirectional tracert -a"]
+    T --> Q{"every hop echoes?"}
+    Q -->|yes| OK["report + standard backup"]
+    Q -->|no| NG["FAIL listed separately<br/>raw output kept"]
+    style Q fill:#e0f2fe,stroke:#0284c7
+    style OK fill:#dcfce7,stroke:#16a34a
+    style NG fill:#fee2e2,stroke:#dc2626
+```
 
 ![06 Coverage](https://img.shields.io/badge/-06_Coverage-059669?style=flat-square)
 
