@@ -8,13 +8,13 @@
 
 <br>
 
-[![Version](https://img.shields.io/badge/Version-v1.1-0e7490?style=for-the-badge&logo=github)](../../releases)
-[![HCL](https://img.shields.io/badge/HCL-5.10-1d4ed8?style=for-the-badge)](https://www.h3c.com/cn/Service/Document_Software/Software_Download/Other_Product/H3C_Cloud_Lab/Catalog/HCL/)
-[![Comware](https://img.shields.io/badge/Comware-V7-0891b2?style=for-the-badge)](SKILL.md)
-[![Datacom](https://img.shields.io/badge/Datacom-RS-7c3aed?style=for-the-badge)](references/06-RS知识库.md)
-[![Zero Deps](https://img.shields.io/badge/零依赖-标准库_only-16a34a?style=for-the-badge)](scripts/)
-[![Manual Power](https://img.shields.io/badge/设备开机-永远人工-f59e0b?style=for-the-badge)](SKILL.md)
-[![License](https://img.shields.io/badge/License-署名--非商用--可二开-e11d48?style=for-the-badge)](LICENSE)
+<a href="https://github.com/baiqiuran520/network-h3c/releases"><img src="https://img.shields.io/badge/Version-v1.1-0e7490?style=for-the-badge&logo=github" alt="Version v1.1"></a>
+<a href="https://www.h3c.com/cn/Service/Document_Software/Software_Download/Other_Product/H3C_Cloud_Lab/Catalog/HCL/"><img src="https://img.shields.io/badge/HCL-5.10-1d4ed8?style=for-the-badge" alt="HCL 5.10"></a>
+<a href="https://github.com/baiqiuran520/network-h3c/blob/main/SKILL.md"><img src="https://img.shields.io/badge/Comware-V7-0891b2?style=for-the-badge" alt="Comware V7"></a>
+<a href="https://github.com/baiqiuran520/network-h3c/blob/main/references/06-RS%E7%9F%A5%E8%AF%86%E5%BA%93.md"><img src="https://img.shields.io/badge/Datacom-RS-7c3aed?style=for-the-badge" alt="Datacom RS"></a>
+<a href="https://github.com/baiqiuran520/network-h3c/tree/main/scripts"><img src="https://img.shields.io/badge/%E9%9B%B6%E4%BE%9D%E8%B5%96-%E6%A0%87%E5%87%86%E5%BA%93_only-16a34a?style=for-the-badge" alt="零依赖 标准库 only"></a>
+<a href="https://github.com/baiqiuran520/network-h3c/blob/main/SKILL.md"><img src="https://img.shields.io/badge/%E8%AE%BE%E5%A4%87%E5%BC%80%E6%9C%BA-%E6%B0%B8%E8%BF%9C%E4%BA%BA%E5%B7%A5-f59e0b?style=for-the-badge" alt="设备开机 永远人工"></a>
+<a href="https://github.com/baiqiuran520/network-h3c/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-%E7%BD%B2%E5%90%8D--%E9%9D%9E%E5%95%86%E7%94%A8--%E5%8F%AF%E4%BA%8C%E5%BC%80-e11d48?style=for-the-badge" alt="License 署名·非商用·可二开"></a>
 
 <br>
 
