@@ -87,48 +87,56 @@ flowchart LR
 
 ### 💥 它解决什么问题
 
-> 配置敲错了就是自己敲错了，这个帮不了你。难办的是 AI 接进来之后新长出来的几类毛病——它看不见屏幕，记不住你说过的话，还只认「跑过」不认「跑对」。
+最开始的想法很简单：**让 AI 直接接进整个模拟器，把新手的门槛降下来。**
 
-**一、它把「打开」当成「启动」。**
+不用记 telnet 端口，不用背一屏 `display`，也不用搞懂 `.net` 和 `project.json` 有什么区别——你说「两台路由器跑 OSPF」，它建拓扑、下发、验证、出报告。新手第一次做实验，不该把三个小时花在「为什么 telnet 连不上」上。
 
-HCL 里的设备是 VirtualBox 虚拟机，点开工程只是把拓扑画出来，设备还得一台台手工开机。AI 没有眼睛，看不见那扇黑窗口里还停在 `Press ENTER to get started`。它只知道自己执行过「打开 HCL、载入工程」，于是回你「设备已就绪」。你扭头一看，两台都是黑的，它已经开始往下发配置了。
+这个目标没变。变的是撞出来的问题越来越多，踩坑记录越写越长。下面四条是最先撞上、也最影响结果的，每条都写清当时怎么翻的车、后来怎么堵的：
 
-*现在的规矩：* **开机永远归人。** AI 只打开模拟器、载入工程、连上控制台；你说一句「开机好了」，它才动。
+> 先把话说清：**命令敲错了就是敲错了，那不是这个 skill 要解决的事。** 下面四条全是 AI 接进网络设备之后才长出来的新毛病。
 
-**二、它记不住你上一句说过什么。**
+**问题 1｜它把「打开」当成「启动」**
+
+HCL 里的设备是 VirtualBox 虚拟机，点开工程只是把拓扑画出来，设备还得一台台手工开机。AI 没有眼睛，看不见那扇黑窗口还停在 `Press ENTER to get started`；它只知道自己执行过「打开 HCL、载入工程」，于是回你「设备已就绪」。你扭头一看，两台都是黑的，它已经开始往下发配置了。
+
+**解决**：把开机划成人工闸门，写进铁律——AI 只打开模拟器、载入工程、连上控制台，你说一句「开机好了」它才动。宁可等一句话，也不许它猜设备起没起来。
+
+**问题 2｜它记不住你上一句说过什么**
 
 第一句话你已经讲清了：两台 MSR36、OSPF 1、区域 0、网段 10.1.1.0/24。它还是会一个个问：落盘哪个目录？拓扑文件叫什么？进程号多少？router-id 用啥？区域号是 0 吗？看着像复核，其实是它没把上一句当成约束。问到第八个，你已经忘了今晚想验证什么。
 
-*现在的规矩：* **能由你定的规则推出唯一默认值的，直接做。** 镜像取同系列最新、进程号 1、区域 0；只有落盘目录、要不要建桌面入口、真冲突这三处才问。
+**解决**：只留三类问题值得问——落盘目录、要不要建桌面入口、你的要求和已有工程真冲突。其余凡是能由规则推出唯一值的（镜像取同系列最新、进程号 1、区域 0），直接做，做完在报告里写一句「已按默认值执行」。
 
-**三、它汇报「跑过了」，不汇报「跑对了」。**
+**问题 3｜它汇报「跑过了」，不汇报「跑对了」**
 
-`display ospf peer` 是 Full，它就有底气写「实验成功」。可 `tracert` 出来两屏 `*`，它不提——因为在它的判断里，「命令有输出」就等于「正常」。网络恰好相反：一个 `*` 就是断的，一个邻居没到 Full 就是没通。它不撒谎，它只是没有「什么叫不通过」这个概念。
+`display ospf peer` 是 Full，它就有底气写「实验成功」。`tracert` 出来两屏 `*`，它不提——因为在它的判断里，「命令有输出」就等于「正常」。网络恰好相反：一个 `*` 就是断的，一个邻居没到 Full 就是没通。它不撒谎，它只是没有「什么叫不通过」这个概念。
 
-*现在的规矩：* **四层协议面全展开**（邻居 / 接口 / LSDB / 路由表），再加双向 `ping` 和 `tracert`；任何一项没回显就单列 FAIL，原始回显原样附在后面，**不许删项换全绿**。
+**解决**：验证清单固定六层（邻居 / 接口 / LSDB / 路由表 / 双向 `ping` / 双向 `tracert`），少一层不算完；任何一项没回显就单列 FAIL，原始回显原样附在后面；不许删项换全绿。
 
-**四、它照抄别人机器上的路径。**
+**问题 4｜它照抄别人机器上的路径**
 
 文档里写 `D:\h3c\HCL`，你的 HCL 装在 `E:\tools\HCL`，脚本第一行就报「路径不存在」。AI 没有「这是另一台机器」的概念，它只看见文档里那串字符，就照着拼。
 
-*现在的规矩：* **路径运行时推导**——从脚本自己所在的位置反推，再去 PATH、注册表里找 HCL；换盘、换用户名、换系统语言都直接跑。
+**解决**：路径全部运行时推导——从脚本自身位置反推，再去 PATH 和注册表里找 HCL。换盘、换用户名、换系统语言，一个字都不用改。
 
-**说到底，这四条都不是「AI 能力不够」。** 是没人告诉它边界：哪一步不许它碰、哪个参数不许它问、什么状态才算做完、哪些路径不能写死。这个 skill 做的就是把边界钉死，让它在圈里干活。
+**四条堵完，门槛才真的降下来**：新手只要会双击、会开机、会说一句「好了」，剩下的归它管。有意思的是，它不许做的那四件事，恰好也是新手最容易被坑的四件事——后面每一节，基本都在给这四条边界补证据。
 
 ![03 核心亮点](assets/sec/03-cn.svg)
 
 ### ✨ 核心亮点
 
-> 给一段拓扑描述 + 一个落盘目录，剩下的它来做——
+六个阶段不是功能罗列，是上面四条边界的具体落法——每一格都能对回一个坑：
 
-| 阶段 | 自动完成 |
-|:---:|:---|
-| 🏗️ 生成工程 | `topo.json` → `.net` + `project.json` + `DeviceConfig/*.cfg`，镜像在同型号系列内自动取最新 |
-| 🖥️ 索引载入 | Web UI 全局扫本机 `.net`，点卡片即载入，不用记路径 |
-| 🔌 端口识别 | 按 PID 扫 `30001+`，再用 sysname 认设备，免手动对端口 |
-| ⚙️ 批量下发 | dry-run 预演 → 逐条下发并回收显 → `save force` |
-| ✅ 分阶段验证 | 邻居 / 接口 / LSDB / 路由四层 + 双向 `ping` / `tracert` |
-| 💾 规范备份 | `<设备名>配置文件-YYYYMM-HHMMSS.backup.cfg` |
+| 阶段 | 自动完成 | 堵的是哪条 |
+|:---:|:---|:---:|
+| 🏗️ 生成工程 | `topo.json` → `.net` + `project.json` + `DeviceConfig/*.cfg`，镜像在同型号系列内自动取最新 | 问题 4 |
+| 🖥️ 索引载入 | Web UI 全局扫本机 `.net`，点卡片即载入，不用记路径 | 问题 2 |
+| 🔌 端口识别 | 按 PID 扫 `30001+`，再用 sysname 认设备，免手动对端口 | 问题 1 |
+| ⚙️ 批量下发 | dry-run 预演 → 逐条下发并回收显 → `save force` | 问题 2 |
+| ✅ 分阶段验证 | 邻居 / 接口 / LSDB / 路由四层 + 双向 `ping` / `tracert` | 问题 3 |
+| 💾 规范备份 | `<设备名>配置文件-YYYYMM-HHMMSS.backup.cfg` | 问题 3 |
+
+所以它交付的不是一句「已完成」，是**一份能逐条复核的报告 + 两台设备的配置备份**。报告里每条命令的回显都在，任何一条没通过都写明白卡在哪。
 
 > [!TIP]
 > **你只做三件事：给一个目录、点一次「打开工程」、手工把设备开机。**
@@ -147,6 +155,10 @@ HCL 里的设备是 VirtualBox 虚拟机，点开工程只是把拓扑画出来�
 | 敲配置 | 逐台逐条，漏一条查半天 | 批量下发 + 逐条回显 |
 | 判断通没通 | `ping` 一下，通了就算完 | 四层协议面 + 双向通信测试 |
 | 备份 | 手动复制，名字随手起 | 规范命名，时间戳防覆盖 |
+
+省下来的其实不是敲键盘的时间——二十行配置手动敲也就几分钟。省的是**等**和**核对**：等设备起、等邻居 Full、等一屏 `display` 刷完，以及做完之后反复怀疑「刚才那条到底生效没有」。
+
+手动做的时候这些活全靠你的注意力；用它的时候，注意力只花在一处：设备开机那一下，和最后看报告。
 
 ![05 一次实验怎么跑](assets/sec/05-cn.svg)
 
@@ -203,6 +215,8 @@ flowchart TD
 
 ### 📚 覆盖范围
 
+之所以把范围列这么细，是因为它不只用来敲配置——你报一个主题，它得知道该查哪份分卷、该敲哪几条命令、验证时该看哪几个字段。范围之外的题，它会直接说「这个我不覆盖」，而不是编一套出来。
+
 从二层转发到 IPv6 双栈，从配置到排障，覆盖 RS 主线：
 
 | 层次 | 主题 |
@@ -255,17 +269,23 @@ h3c-skill/
 └── troubleshooting/              # 实战排错留档
 ```
 
+三个入口对应三个时刻：双击 `bat` 是**开工**；改 `lab_config.json` 是**换实验内容**；翻 `troubleshooting/` 是**出事的时候**——那里一个技术点一份文档，记着实际撞过的现象、原因和处置，同一个坑不用踩第二遍。
+
+`references/` 是理论依据，`scripts/` 是工具，这两块你不用背；AI 用到时会自己去读。
+
 ![08 使用条件](assets/sec/08-cn.svg)
 
 ### ✅ 使用条件
 
-| 条件 | 必需/可选 | 说明 |
+跑之前先确认这几样在不在。缺哪一样，它都会停在对应那一步把话说清，不会硬着头皮往下做、最后给你一份假报告：
+
+| 条件 | 必需/可选 | 缺了会怎样 |
 | --- | :---: | --- |
-| Python 3 | 🔴 **必需** | 脚本仅用标准库（socket / json / subprocess），无需 pip |
-| HCL + VirtualBox | 🔴 **必需** | 模拟器与工程载入的前提 |
-| 设备镜像（.vdi） | 🔴 **必需** | 首次实验需在 HCL 里导入 |
-| 落盘目录 | 🔴 **必需** | 工程与配置保存位置，首次必须指定 |
-| 终端（Xshell / CRT / PuTTY…） | 🟡 可选 | 仅用于旁观过程；没有也能跑，会打印 telnet 命令清单 |
+| Python 3 | 🔴 **必需** | 所有脚本都是 `.py`，第 0 步体检就过不去；只用标准库，不必 `pip` |
+| HCL + VirtualBox | 🔴 **必需** | 拓扑文件能生成，但载不进模拟器，卡在「载入」 |
+| 设备镜像（.vdi） | 🔴 **必需** | 工程能建，设备起不来，卡在开机 |
+| 落盘目录 | 🔴 **必需** | 工程不知道往哪写，第一次会停下来问你 |
+| 终端（Xshell / CRT / PuTTY…） | 🟡 可选 | 没有也能跑，只是你看不到过程，只能等报告；它会打印 telnet 命令清单供你旁观 |
 
 ![09 快速开始](assets/sec/09-cn.svg)
 
@@ -276,6 +296,8 @@ h3c-skill/
 
 - 用户级：`~/.workbuddy/skills/h3c-skill/`
 - 项目级：`<你的项目>/.workbuddy/skills/h3c-skill/`
+
+下面几步**顺序不能反**：先体检、再建工程、最后才下发。每一步都能单独重跑，某一步挂了不会污染下一步——这是刻意留的，方便你卡住时只重来那一段。
 
 ```bash
 # 0) 环境体检：HCL / VBox / 终端 / 工程目录 / 镜像清单
@@ -308,17 +330,17 @@ python scripts/h3c_skill_check.py
 
 ### 🔬 实测踩坑
 
-下面每一条都是在本机真实撞过、并且已经写进代码或文档的：
+下面每一条都是在本机真实撞过、并且已经写进代码或文档的。表格按「你看到什么 → 真实原因 → 最后怎么处理」写，顺序基本就是当时撞上的顺序：
 
-| 现象 | 处理 |
-|:---|:---|
-| 设备 telnet 在 `30001+` | 每次重扫，不硬编码；旧版本可能在 `2000` 段 |
-| 首次开机卡自动配置向导 | `connect.py` 内置「回车 + `Ctrl+C` + 回车」唤醒 |
-| `screen-length 0 temporary` 报 `Unrecognized` | 该镜像不支持，已从验证计划剔除；改由自动翻页保证回显完整 |
-| `tracert` 每跳全 `*` | 不是模拟器缺陷：默认不发 ICMP TTL 超时 / 不可达。逐台开 `ip ttl-expires` + `ip unreachables` 后恢复，已入默认基线 |
-| S5820V2 的 0 号口是管理口 | `topo_gen.py` 自动跳过，业务口从 `GE1/0/1` 起 |
-| MSR36-20 子接口不支持 `dhcp select interface` | 单臂路由用全局地址池 + `dhcp select server` |
-| agent 会话启动的 HCL 无常驻 GUI | 改为从桌面双击启动；`WinError 10061 连 16500` 是正常日志，不是故障 |
+| 你看到的现象 | 真实原因 | 处理 |
+|:---|:---|:---|
+| telnet 连不上，端口号对不上 | 设备端口在 `30001+` 动态分配，旧版本还可能落在 `2000` 段 | 每次重扫，不硬编码端口 |
+| 连上却一直不出提示符 | 首次开机停在自动配置向导，等你敲 `Y` | `connect.py` 内置「回车 + `Ctrl+C` + 回车」唤醒 |
+| `screen-length 0 temporary` 报 `Unrecognized` | 这个镜像不支持该命令 | 已从验证计划剔除，改由自动翻页保证回显完整 |
+| `tracert` 每跳全 `*` | 不是模拟器缺陷：Comware 默认不发 ICMP TTL 超时 / 不可达 | 逐台开 `ip ttl-expires` + `ip unreachables`，已入默认基线 |
+| 业务口从 `GE1/0/0` 起，配置全错位 | S5820V2 的 0 号口是管理口，不参与转发 | `topo_gen.py` 自动跳过，业务口从 `GE1/0/1` 起 |
+| 子接口配了 `dhcp select interface` 不生效 | MSR36-20 子接口不支持该写法 | 单臂路由改用全局地址池 + `dhcp select server` |
+| 脚本打开的 HCL 窗口闪一下就没了 | agent 会话拉起的 GUI 无常驻父进程，会被回收 | 改为从桌面双击启动；`WinError 10061 连 16500` 是正常日志，不是故障 |
 
 > [!WARNING]
 > `tracert` 每跳全是 `*`，不是模拟器坏了。Comware 默认不发 ICMP TTL 超时和不可达，每条命令补上 `ip ttl-expires enable` 与 `ip unreachables enable` 就恢复——这两条现在是默认基线。
@@ -340,6 +362,8 @@ python scripts/h3c_skill_check.py
 
 > [!CAUTION]
 > 设备开机一律人工。本工具不提供、不承诺、不尝试任何形式的设备自动开机。面向模拟器实验与学习；上真机前请自行评估风险并先行备份。
+
+反过来说：**如果它哪次越过了这三条线**——自己把设备开了、把没通过的项从报告里删了、脚本里又冒出写死的盘符——那不是「特性」，是 bug，可以直接提 issue。
 
 ![12 版权与许可](assets/sec/12-cn.svg)
 
@@ -416,48 +440,56 @@ So this skill didn't start as an architecture. It started as a growing list of t
 
 ### 💥 What problem does it solve
 
-> A wrong command is your own mistake — this can't help you with that. What's genuinely hard is the new class of failures that show up once an AI is in the loop: it can't see the screen, it forgets what you already said, and it treats "it ran" as "it worked".
+The original idea was simple: **wire an AI straight into the whole simulator and lower the barrier for beginners.**
 
-**1. It mistakes "opened" for "booted".**
+No telnet port to remember, no screen of `display` to read, no need to care what a `.net` or a `project.json` looks like — you say "two routers, OSPF", and it builds the topology, pushes the config, verifies and hands you a report. Someone doing their first lab should not spend three hours on "why won't telnet connect".
+
+That goal hasn't changed. What changed is the list of things that broke along the way. These four hit first and hurt the results most — each with what actually went wrong, and what closed it:
+
+> To be clear: **a mistyped command is a mistyped command — that is not what this skill is for.** All four below are new failure modes that only appear once an AI is wired into network devices.
+
+**Problem 1 — it treats "opened" as "booted"**
 
 Devices in HCL are VirtualBox VMs. Loading a project only draws the topology — every device still has to be powered on by hand. The model has no eyes; it cannot see the black console still sitting at `Press ENTER to get started`. All it knows is that it ran "open HCL, load project", so it reports "devices ready". You look over: both are dark, and it has already started pushing configuration.
 
-*The rule now:* **power-on is always human.** The AI opens the simulator, loads the project and attaches to the console; it moves only after you say the devices are up.
+**Fix** — power-on became a hard manual gate. The AI opens the simulator, loads the project and attaches to the console; it moves only after you say the devices are up. Better to wait for one sentence than to let it guess whether a device booted.
 
-**2. It forgets what you said one sentence ago.**
+**Problem 2 — it forgets what you said one sentence ago**
 
 Your first message said everything: two MSR36s, OSPF 1, area 0, 10.1.1.0/24. It still asks — which directory? what is the topology file called? process ID? router-id? area 0, right? It looks like diligence; it is actually failing to treat your sentence as a constraint. By the eighth question you have forgotten what you wanted to verify.
 
-*The rule now:* **anything with a unique derivable default runs directly** — newest image in the family, process 1, area 0. Only the target directory, the desktop entry and genuine conflicts get asked.
+**Fix** — only three things are worth asking: the target directory, whether to create a desktop entry, and a genuine conflict with an existing project. Anything with a unique derivable value (newest image in the model family, process 1, area 0) is executed directly, with a line in the report saying "ran with defaults".
 
-**3. It reports "it ran", not "it passed".**
+**Problem 3 — it reports "it ran", not "it passed"**
 
 `display ospf peer` shows Full, so it has the confidence to write "lab succeeded". `tracert` returns two screens of `*` and it never mentions them — because in its judgement "the command produced output" equals "normal". Networks are the opposite: one `*` means broken, one neighbor not at Full means no adjacency. It isn't lying; it has no concept of "this is a failure".
 
-*The rule now:* **all four protocol layers expanded** (neighbor / interface / LSDB / routing table), plus bidirectional `ping` and `tracert`. Anything without echo is listed as FAIL with the raw output attached — **never deleted to make the report green**.
+**Fix** — the verification checklist is fixed at six layers (peer / interface / LSDB / routing table / bidirectional `ping` / bidirectional `tracert`). Anything short of that is not done. Anything without echo is listed as FAIL with raw output attached, and no item may be deleted to make a report green.
 
-**4. It copies paths off someone else's machine.**
+**Problem 4 — it copies paths off someone else's machine**
 
 The doc says `D:\h3c\HCL`; your HCL lives in `E:\tools\HCL`; the script dies on line one. The model has no notion of "another machine" — it sees a string and pastes it.
 
-*The rule now:* **every path is derived at runtime** — resolved from the script's own location, then looked up in PATH and the registry. Any drive, any username, any system language.
+**Fix** — every path is derived at runtime: resolved from the script's own location, then looked up in PATH and the registry. Any drive, any username, any system language, not one character to edit.
 
-**None of these four is "the AI is not capable enough."** They are all cases of nobody having defined the boundary: which step it must not touch, which parameter it must not ask, what state counts as done, which paths cannot be hardcoded. This skill nails those boundaries down and keeps the agent working inside them.
+**With those four closed, the barrier actually drops**: a beginner only needs to double-click, power on, and say "they're up". And the four things the skill is forbidden to do happen to be the four things that catch beginners first — most of what follows is evidence for those boundaries.
 
 ![03 Highlight](assets/sec/03-en.svg)
 
 ### ✨ Highlight
 
-> Give it a topology description and a target directory —
+These six stages are not a feature list — they are how the four boundaries above are actually enforced. Every row maps back to one of them:
 
-| Stage | Automated |
-|:---:|:---|
-| 🏗️ Build | `topo.json` → `.net` + `project.json` + `DeviceConfig/*.cfg`; newest image within the same model family |
-| 🖥️ Index & load | Web UI scans every local `.net`; click a card to load |
-| 🔌 Port mapping | Scan `30001+` by PID, identify devices by sysname — no manual mapping |
-| ⚙️ Push config | dry-run → line-by-line push with echo → `save force` |
-| ✅ Staged verify | Peer / interface / LSDB / routing tables + bidirectional `ping` / `tracert` |
-| 💾 Standard backup | `<device>配置文件-YYYYMM-HHMMSS.backup.cfg` |
+| Stage | Automated | Closes |
+|:---:|:---|:---:|
+| 🏗️ Build | `topo.json` → `.net` + `project.json` + `DeviceConfig/*.cfg`; newest image within the same model family | Problem 4 |
+| 🖥️ Index & load | Web UI scans every local `.net`; click a card to load | Problem 2 |
+| 🔌 Port mapping | Scan `30001+` by PID, identify devices by sysname — no manual mapping | Problem 1 |
+| ⚙️ Push config | dry-run → line-by-line push with echo → `save force` | Problem 2 |
+| ✅ Staged verify | Peer / interface / LSDB / routing tables + bidirectional `ping` / `tracert` | Problem 3 |
+| 💾 Standard backup | `<device>配置文件-YYYYMM-HHMMSS.backup.cfg` | Problem 3 |
+
+So what it delivers is not the word "done" — it is **a line-by-line reviewable report plus two device config backups**. Every command echo is in there, and whatever failed says exactly where it stopped.
 
 > [!TIP]
 > **You do exactly three things: give a directory, click "open project", power on devices by hand.**
@@ -476,6 +508,10 @@ For the same two-router OSPF lab, here is where the work differs:
 | Push config | Device by device, line by line | Batch push with per-line echo |
 | Judge success | One `ping` and call it done | Four protocol layers + bidirectional tests |
 | Back up | Copy manually, name it whatever | Standard naming, timestamp prevents overwrite |
+
+What you save is not typing time — twenty lines take a few minutes by hand. What you save is **waiting** and **double-checking**: waiting for devices to boot, for neighbors to reach Full, for a `display` screen to finish; and then re-verifying whether that last command actually took effect.
+
+By hand, all of that runs on your attention. With this skill, your attention goes to exactly two places: the power-on, and reading the report.
 
 ![05 How a lab runs](assets/sec/05-en.svg)
 
@@ -532,6 +568,10 @@ flowchart TD
 
 ### 📚 Coverage
 
+The list is this detailed because the skill isn't only for pushing commands — name a topic and it has to know which volume to consult, which lines to push, and which fields to read back. Outside this range it says "I don't cover that" instead of inventing something.
+
+From L2 forwarding to IPv6 dual stack, configuration through troubleshooting:
+
 | Layer | Topics |
 |:---|:---|
 | L2 | VLAN / Trunk / Hybrid, link aggregation, MSTP, port security, BPDU guard |
@@ -582,17 +622,23 @@ h3c-skill/
 └── troubleshooting/
 ```
 
+Three entries for three moments: double-clicking the `bat` is **starting work**; editing `lab_config.json` is **changing what the lab does**; opening `troubleshooting/` is **when something broke** — one file per topic, recording the symptom, the real cause and the fix, so the same hole isn't fallen into twice.
+
+`references/` holds the theory, `scripts/` holds the tools. You don't need to memorise either — the AI reads them when it needs them.
+
 ![08 Requirements](assets/sec/08-en.svg)
 
 ### ✅ Requirements
 
-| Requirement | Required/Optional | Notes |
+Check these five before starting. If one is missing it stops at the matching step and says so — it never pushes ahead and hands you a report that looks fine:
+
+| Requirement | Required/Optional | What happens without it |
 | --- | :---: | --- |
-| Python 3 | 🔴 **Required** | Stdlib only (socket / json / subprocess); no pip |
-| HCL + VirtualBox | 🔴 **Required** | Base for the simulator and project loading |
-| Device images (.vdi) | 🔴 **Required** | Import into HCL before the first lab |
-| Target directory | 🔴 **Required** | Where projects and configs live; asked once |
-| Terminal (Xshell / CRT / PuTTY…) | 🟡 Optional | Only for watching; without it a telnet command list is printed |
+| Python 3 | 🔴 **Required** | Every script is a `.py`; step 0 dies immediately. Stdlib only, no `pip` |
+| HCL + VirtualBox | 🔴 **Required** | The topology can be generated but not loaded — stuck at "load" |
+| Device images (.vdi) | 🔴 **Required** | The project builds, the devices won't boot — stuck at power-on |
+| Target directory | 🔴 **Required** | Nowhere to write the project; it stops and asks once |
+| Terminal (Xshell / CRT / PuTTY…) | 🟡 Optional | Runs anyway, you just can't watch; it prints a telnet command list instead |
 
 ![09 Quick start](assets/sec/09-en.svg)
 
@@ -603,6 +649,8 @@ h3c-skill/
 
 - User-level: `~/.workbuddy/skills/h3c-skill/`
 - Project-level: `<your-project>/.workbuddy/skills/h3c-skill/`
+
+The order below **cannot be shuffled**: check first, build second, push last. Each step can be re-run on its own, and a failure in one does not contaminate the next — that is deliberate, so a stuck step only costs you that step.
 
 ```bash
 # 0) Environment check
@@ -635,17 +683,17 @@ The scripts are just tools the agent holds. Describe the requirement and it walk
 
 ### 🔬 Field notes
 
-Every item below was hit for real on this machine and has been written into the code or docs:
+Every item below was hit for real on this machine and has been written into the code or docs. Read it as "what you see → why it really happens → what was done":
 
-| Symptom | Handling |
-|:---|:---|
-| Device telnet ports at `30001+` | Rescan every run; older versions may use `2000+` |
-| First boot hangs on the auto-config wizard | `connect.py` sends Enter + `Ctrl+C` + Enter |
-| `screen-length 0 temporary` → `Unrecognized` | Not supported by this image; removed from verify plan, auto-paging instead |
-| `tracert` shows `*` on every hop | Not a simulator bug — Comware does not send ICMP TTL-exceeded / unreachable by default. `ip ttl-expires` + `ip unreachables` fixes it; now in the baseline |
-| Port 0 on S5820V2 is the management port | `topo_gen.py` skips it; service ports start at `GE1/0/1` |
-| MSR36-20 sub-interfaces reject `dhcp select interface` | Use a global pool + `dhcp select server` |
-| HCL started from an agent session has no persistent GUI | Launch from the desktop instead; `WinError 10061 on 16500` is a normal log |
+| What you see | Real cause | Handling |
+|:---|:---|:---|
+| Telnet won't connect, port numbers don't match | Device ports are assigned dynamically from `30001+`; older builds may use `2000+` | Rescan every run, never hardcode the port |
+| Connected but no prompt appears | First boot stops at the auto-config wizard waiting for `Y` | `connect.py` sends Enter + `Ctrl+C` + Enter |
+| `screen-length 0 temporary` → `Unrecognized` | This image doesn't support the command | Removed from the verify plan; auto-paging keeps echoes complete |
+| `tracert` shows `*` on every hop | Not a simulator bug — Comware does not emit ICMP TTL-exceeded / unreachable by default | Enable `ip ttl-expires` + `ip unreachables` per device; now in the baseline |
+| Service ports start at `GE1/0/0`, config lands wrong | Port 0 on the S5820V2 is the management port and doesn't forward | `topo_gen.py` skips it; service ports start at `GE1/0/1` |
+| `dhcp select interface` does nothing on a sub-interface | MSR36-20 sub-interfaces reject it | Router-on-a-stick uses a global pool + `dhcp select server` |
+| The HCL window flashes and disappears | A GUI launched from an agent session has no persistent parent and gets reaped | Launch from the desktop; `WinError 10061 on 16500` is a normal log |
 
 > [!WARNING]
 > A `tracert` full of `*` is not a broken simulator. Comware does not emit ICMP TTL-exceeded or unreachable by default; adding `ip ttl-expires enable` and `ip unreachables enable` fixes it — both are in the default baseline now.
@@ -667,6 +715,8 @@ Where it fits:
 
 > [!CAUTION]
 > Powering on devices is always manual; this tool does not provide, promise or attempt automatic power-on of any kind.
+
+And conversely: **if it ever crosses one of those three lines** — powers a device on by itself, deletes a failed item from the report, or a hardcoded drive letter reappears in a script — that is a bug, not a feature. Open an issue.
 
 ![12 Copyright & License](assets/sec/12-en.svg)
 
