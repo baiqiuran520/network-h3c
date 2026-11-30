@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+dist/
+*.zip
+*.log
+backups/
+deploy_logs/
+launcher_roots.json
+.DS_Store
+Thumbs.db
