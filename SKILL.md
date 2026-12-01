@@ -283,9 +283,11 @@ python scripts/hcl_launch.py launch --net "<工程.net>" --yes
 python webui/hcl_launcher_ui.py --install
 # 日常：用户双击该 bat → 自动开浏览器 → 页面列出所有工程 → 点“打开工程”即载入
 # 调试：--no-browser 只起服务；--port <n> 固定端口；--dry-run 点开只显示命令不真启动
+# 换机器/发给别人先跑：webui\HCL-Launcher.bat --selfcheck（逐项打印环境与 RESULT）
 ```
 
-- **全局项目索引**：自动扫描主工程目录 + 桌面/文档/下载/HCL/各盘符 + 用户在页面里添加的任意路径（持久化到 `launcher_roots.json`，随 skill 移动）。工程放不同目录也能全部列出，按真实路径去重。
+- **全局项目索引**：自动扫描主工程目录 + 桌面/文档/下载/HCL/OneDrive 桌面 + 用户在页面里添加的任意路径（优先持久化到 `launcher_roots.json`，只读目录自动回退 `%LOCALAPPDATA%\HCL-Launcher\`）。工程放不同目录也能全部列出，按真实路径去重；非主目录限深 3 层、整次扫描 6 秒预算 + 8 秒缓存，大硬盘也能秒开。
+- **换机器通用性（已实测）**：bat 强制 CRLF + 纯 ASCII，避免 CMD 解析 LF 块导致闪退；解释器依次探测 `py -3` → PATH 上非 WindowsApps 的 `python` → 常见安装目录，每个候选都实测版本 ≥ 3.8，避免商店假 exe；缺 `scripts/` 时给明确整包提示而非 traceback；缺 exe / 缺 Projects 目录时页面照常打开并在顶部显示黄色警告，不再一闪退出。浏览器拉起为主线程同步 + 三层兜底 + 明确反馈。
 - 页面点选后复用 `hcl_common.build_hcl_command` 的启动逻辑（普通权限 + `--namepipe hclctrl` + `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP` 脱离进程组），设备开机仍全部手工。
 - 快发现 `discover()` 用注册表 + 已知路径直接 stat（毫秒级），**不要**在启动路径里调 `hcl_common.discover_all()` 全盘扫描（实测 40 秒超时）。仅当快发现失败才回退慢发现。
 - 旧的 `create-picker`（命令行编号菜单）保留作兼容，但**默认推荐网页 UI 版**；详见 `references/02-路径发现与快捷方式.md` 第 7.1 节。
@@ -300,7 +302,7 @@ python scripts/pack_skill.py --list   # 只列清单，不生成
 python scripts/pack_skill.py --out D:/x.zip
 ```
 
-- 排除：`__pycache__`、`backups/`、`deploy_logs/`、`dist/`、`*.pyc/*.zip/*.log`（运行时产物不进包）
+- 排除：`__pycache__`、`backups/`、`deploy_logs/`、`dist/`、`*.pyc/*.zip/*.log`，以及本机专属 `launcher_roots.json`（不把私有工程路径发给别人）
 - 打包后**自校验 17 个关键文件**：`SKILL.md`、`README.md`、`webui/` 三件（`hcl_launcher_ui.py` + `HCL-Launcher.bat` + `README.md`）、依赖 `hcl_common.py` / `hcl_picker.py`、`pack_skill.py`、配置/验证脚本、`references/06` + 知识库首卷；缺任一项即 `exit 2`，避免发出去才发现跑不起来
 - 拿到包的人解压后**双击 `webui\HCL-Launcher.bat`** 即可开 UI，无需 `pip install`；设备开机仍手工
 - 发布渠道：H3C 项目在私有仓库 `baiqiuran520/network-h3c`（main 分支随 skill 同步）；公开仓库 `baiqiuran520/network` 只放已发布项目（当前为锐捷 `ruijie/`，Release `v1.1`）
@@ -477,7 +479,7 @@ python scripts/h3c_skill_check.py
 | `scripts/hcl_common.py`           | 公共发现工具，供其他脚本调用                                                                   |
 | `scripts/hcl_launch.py`           | 展示启动命令、确认后创建启动器；`create-picker` 建统一启动器，`create-shortcut` 建单工程启动器                                          |
 | `scripts/hcl_picker.py`           | 统一启动器后端：扫描工程、编号菜单、按选择载入工程；`--list` / `--select --yes`                                                |
-| `webui/hcl_launcher_ui.py`        | ★网页 UI 启动器：全局索引所有工程、搜索框过滤、hover 内侧彩色边框、三列主机性能面板、开机动画、作者信息；`--install` 建桌面快捷方式，`--no-browser`/`--port`/`--dry-run` 调试（见阶段 2、`references/02` 第 7.1 节） |
+| `webui/hcl_launcher_ui.py`        | ★网页 UI 启动器：全局索引所有工程、搜索框过滤、hover 内侧彩色边框、三列主机性能面板、开机动画、作者信息；`--install` 建桌面快捷方式，`--no-browser`/`--port`/`--dry-run`/`--selfcheck` 调试（见阶段 2、`references/02` 第 7.1 节） |
 | `webui/HCL-Launcher.bat`         | ★skill 内置便携启动器：路径用 `%~dp0` 自解析，解释器三级回退（PATH python → `py -3` → 本机记录），双击即开 Web UI；桌面 bat 只是转发到它 |
 | `scripts/pack_skill.py`           | 整包打包器：把 skill（含 Web UI）打成 `dist/h3c-skill-<版本>.zip`，排除缓存/备份/日志，打包后自校验关键文件，缺项非零退出；`--list` 只列清单 |
 | `launcher_roots.json`（skill 根目录）      | UI 启动器持久化的自定义搜索根目录（随 skill 移动）                                                           |

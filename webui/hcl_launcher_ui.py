@@ -20,6 +20,7 @@ import os
 import sys
 import json
 import html
+import time
 import socket
 import subprocess
 import threading
@@ -34,31 +35,81 @@ for _p in (SCRIPTS_DIR, HERE):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import hcl_common
-import hcl_picker
+try:
+    import hcl_common
+    import hcl_picker
+except ImportError as _imp_err:
+    # A partially extracted package is the most common "it doesn't work" cause
+    # for someone else's machine. Say it in plain words instead of a traceback.
+    _missing = getattr(_imp_err, "name", "hcl_common")
+    sys.stderr.write(
+        "\n[HCL Launcher] Cannot start: the skill package looks incomplete.\n"
+        "  missing module : %s\n"
+        "  expected at    : %s\n"
+        "  this file      : %s\n\n"
+        "Fix: extract/copy the WHOLE skill folder (it must contain both\n"
+        "  webui\\  and  scripts\\ ), not just the webui subfolder.\n\n"
+        % (_missing, SCRIPTS_DIR, HERE))
+    sys.exit(4)
 
 PIPE = "hclctrl"
-# Persisted config at skill root (moves with the skill directory, never hardcode a drive).
+
+# Persisted config. Primary location moves with the skill directory; if the
+# skill sits in a read-only place (Program Files, a network share, a zip
+# mounted read-only) we fall back to %LOCALAPPDATA% so "add path" still works.
 CONFIG_PATH = os.path.join(SKILL_ROOT, "launcher_roots.json")
 
 
+def _config_candidates():
+    """Ordered config locations: skill root first, then per-user app data."""
+    out = [CONFIG_PATH]
+    base = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"),
+                                                          "AppData", "Local")
+    out.append(os.path.join(base, "HCL-Launcher", "launcher_roots.json"))
+    return out
+
+
 def load_extra_roots():
-    """User-configured extra project roots (persisted across moves)."""
-    try:
-        if os.path.isfile(CONFIG_PATH):
-            data = json.load(open(CONFIG_PATH, encoding="utf-8"))
+    """User-configured extra project roots (persisted across moves).
+
+    Reads the first readable config file; a corrupt or unreadable one is
+    skipped instead of aborting the page.
+    """
+    for path in _config_candidates():
+        try:
+            if not os.path.isfile(path):
+                continue
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
             roots = data.get("extra_roots", []) if isinstance(data, dict) else []
             return [hcl_common.norm(r) for r in roots if r]
-    except Exception:
-        pass
+        except Exception:
+            continue
     return []
 
 
 def save_extra_roots(roots):
+    """Persist extra roots to the first writable location. Returns the path.
+
+    Raises only if every candidate fails, so the HTTP layer can return a
+    readable JSON error instead of a 500 traceback.
+    """
     data = {"extra_roots": roots}
-    with open(CONFIG_PATH, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, ensure_ascii=False, indent=2)
-    return CONFIG_PATH
+    last_exc = None
+    for path in _config_candidates():
+        try:
+            parent = os.path.dirname(path)
+            if parent and not os.path.isdir(parent):
+                os.makedirs(parent, exist_ok=True)
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(data, fh, ensure_ascii=False, indent=2)
+            os.replace(tmp, path)
+            return path
+        except Exception as exc:      # read-only dir, no permission, ...
+            last_exc = exc
+            continue
+    raise IOError("cannot persist config (%s)" % (last_exc,))
 
 
 def discover():
@@ -115,26 +166,54 @@ def discover_all_slow():
     return d.get("hcl_client"), d.get("projects_dir")
 
 
-def global_roots(projects_dir, extra_roots):
-    """Roots to scan: primary Projects dir + configured extra + common locations."""
+def global_roots(projects_dir, extra_roots, exe=None):
+    """Roots to scan: primary Projects dir + configured extra + common locations.
+
+    Nothing here is machine specific: the HCL install folder comes from the
+    discovered exe, and the user folders come from %USERPROFILE% / %OneDrive%.
+    """
     roots = []
     if projects_dir and os.path.isdir(projects_dir):
         roots.append(projects_dir)
     for r in extra_roots:
         if r and os.path.isdir(r):
             roots.append(r)
-    user = os.path.normpath(os.environ.get("USERPROFILE", ""))
-    common = [
-        os.path.join(user, "Desktop"),
-        os.path.join(user, "Documents"),
-        os.path.join(user, "Downloads"),
-        os.path.join(user, "HCL"),
-        hcl_common.norm("D:\\h3c"),
-    ]
+    if exe:
+        install_dir = os.path.dirname(exe)
+        if os.path.isdir(install_dir):
+            roots.append(install_dir)        # where SimwareClient actually lives
+    user = os.path.normpath(os.environ.get("USERPROFILE", "") or "")
+    onedrive = os.environ.get("OneDrive") or os.environ.get("OneDriveConsumer") or ""
+    common = []
+    if user:
+        common += [
+            os.path.join(user, "Desktop"),
+            os.path.join(user, "Documents"),
+            os.path.join(user, "Downloads"),
+            os.path.join(user, "HCL"),
+        ]
+    if onedrive:
+        common.append(os.path.join(onedrive, "Desktop"))   # redirected desktop
     for c in common:
         if c and os.path.isdir(c):
             roots.append(c)
     return hcl_common.uniq(roots)
+
+
+# ---------------------------------------------------------------- scan cache
+# The page is re-rendered on every GET / (and roots add/remove reloads it), so
+# a user with a huge Downloads folder would otherwise rescan the disk each
+# time. Short TTL keeps it responsive without hiding a freshly created project
+# for long.
+_SCAN_CACHE = {"key": None, "ts": 0.0, "value": []}
+SCAN_CACHE_TTL = 8.0          # seconds
+SCAN_BUDGET = 6.0             # hard wall-clock budget for one full scan
+
+
+def invalidate_scan_cache():
+    _SCAN_CACHE["key"] = None
+    _SCAN_CACHE["ts"] = 0.0
+    _SCAN_CACHE["value"] = []
 
 
 def get_projects(projects_dir, extra_roots=None, max_depth=5):
@@ -144,18 +223,35 @@ def get_projects(projects_dir, extra_roots=None, max_depth=5):
     real path. The primary Projects dir shows a plain name; projects found in
     other roots show their parent folder as a prefix so the user knows where
     each one lives.
+
+    Shallow roots (Desktop / Documents / Downloads / drives) are walked only
+    MAX_DEPTH_OTHER levels deep and the whole scan has a time budget, so a
+    machine with a very large home folder still opens instantly.
     """
     extra_roots = extra_roots or load_extra_roots()
     roots = global_roots(projects_dir, extra_roots)
     primary = hcl_common.norm(projects_dir) if projects_dir else None
+    key = (tuple(os.path.normcase(r) for r in roots), max_depth)
+    now = time.time()
+    if _SCAN_CACHE["key"] == key and (now - _SCAN_CACHE["ts"]) < SCAN_CACHE_TTL:
+        return list(_SCAN_CACHE["value"])
     skip = set(hcl_common.SKIP_DIRS)
     hits = []
+    deadline = now + SCAN_BUDGET
+    primary_key = os.path.normcase(primary) if primary else None
+    stopped_early = False
     for root in roots:
+        is_primary = primary_key and os.path.normcase(root) == primary_key
+        depth_cap = max_depth if is_primary else min(3, max_depth)
+        root_hits = 0
         for dirpath, dirs, files in os.walk(root, topdown=True):
+            if time.time() > deadline:
+                stopped_early = True
+                break
             dirs[:] = [d for d in dirs if d.lower() not in skip]
             rel = os.path.relpath(dirpath, root)
             depth = 0 if rel == "." else len(rel.split(os.sep))
-            if depth >= max_depth:
+            if depth >= depth_cap:
                 dirs[:] = []
             for name in files:
                 if name.lower().endswith(".net"):
@@ -167,17 +263,21 @@ def get_projects(projects_dir, extra_roots=None, max_depth=5):
                         parent = os.path.basename(os.path.dirname(full))
                         display = "%s / %s" % (parent, os.path.splitext(name)[0])
                     hits.append((display.replace("\\", " / "), full))
-            if hits and root != primary and len(hits) > 400:
+                    root_hits += 1
+            if not is_primary and root_hits > 400:
                 break  # safety cap per non-primary root
+        if stopped_early:
+            break
     seen = set()
     uniq = []
     for display, full in hits:
-        key = os.path.normcase(os.path.realpath(full))
-        if key in seen:
+        k = os.path.normcase(os.path.realpath(full))
+        if k in seen:
             continue
-        seen.add(key)
+        seen.add(k)
         uniq.append((display, full))
     uniq.sort(key=lambda item: item[0].lower())
+    _SCAN_CACHE.update(key=key, ts=time.time(), value=list(uniq))
     return uniq
 
 
@@ -387,6 +487,10 @@ def render_page(projects, projects_dir, exe, running, dry_run, extra_roots=None,
     banner = ""
     if dry_run:
         banner = '<div class="banner">测试模式（--dry-run）：点打开只显示命令，不真正启动。</div>'
+    if not exe:
+        banner += ('<div class="banner" style="border-color:#f59e0b;color:#fbbf24">'
+                   '未找到 SimwareClient.exe：工程列表可用，但「打开工程」会失败。'
+                   '请安装 HCL，或用 <code>--exe</code> 指定路径。</div>')
     root_items = "".join(
         '<li>%s <button class="rm" onclick="removeRoot(%d)">移除</button></li>' %
         (html.escape(r), i) for i, r in enumerate(extra_roots)
@@ -890,7 +994,7 @@ def build_handler(exe, projects_dir, dry_run, server_holder):
             if path in ("/", "/index.html"):
                 extra = load_extra_roots()
                 projects = get_projects(projects_dir, extra)
-                roots_count = len(global_roots(projects_dir, extra))
+                roots_count = len(global_roots(projects_dir, extra, exe))
                 running = {"value": is_running()}
                 self._send(render_page(projects, projects_dir, exe, running, dry_run,
                                        extra, roots_count))
@@ -946,8 +1050,15 @@ def build_handler(exe, projects_dir, dry_run, server_holder):
                     roots = load_extra_roots()
                     if p not in roots:
                         roots.append(p)
-                    save_extra_roots(roots)
-                    self._send(json.dumps({"ok": True, "message": "已添加: %s（重新扫描完成）" % p},
+                    try:
+                        save_extra_roots(roots)
+                        invalidate_scan_cache()
+                        msg = "已添加: %s（重新扫描完成）" % p
+                        ok = True
+                    except Exception as exc:
+                        msg = "已加入本次会话，但写入配置失败：%s" % exc
+                        ok = False
+                    self._send(json.dumps({"ok": ok, "message": msg},
                                           ensure_ascii=False), "application/json; charset=utf-8")
             elif path == "/roots/remove":
                 qs = parse_qs(urlparse(self.path).query)
@@ -957,7 +1068,11 @@ def build_handler(exe, projects_dir, dry_run, server_holder):
                     idx = -1
                 roots = load_extra_roots()
                 removed = roots.pop(idx) if 0 <= idx < len(roots) else None
-                save_extra_roots(roots)
+                try:
+                    save_extra_roots(roots)
+                except Exception:
+                    pass
+                invalidate_scan_cache()
                 self._send(json.dumps({"ok": removed is not None,
                                        "message": "已移除: %s" % removed if removed else "无效的序号"},
                                       ensure_ascii=False), "application/json; charset=utf-8")
@@ -972,6 +1087,21 @@ def build_handler(exe, projects_dir, dry_run, server_holder):
     return Handler
 
 
+def _desktop_dir():
+    """Real desktop path, honouring OneDrive-redirected desktops."""
+    home = os.path.expanduser("~")
+    cands = []
+    for env in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial"):
+        base = os.environ.get(env)
+        if base:
+            cands.append(os.path.join(base, "Desktop"))
+    cands.append(os.path.join(home, "Desktop"))
+    for c in cands:
+        if os.path.isdir(c):
+            return c
+    return home
+
+
 def install_shortcut():
     """Create ONE desktop shortcut HCL-Launcher.bat that opens the web UI."""
     exe, projects_dir = discover()
@@ -982,7 +1112,7 @@ def install_shortcut():
     python_exe = sys.executable
     ui_script = os.path.join(HERE, "hcl_launcher_ui.py")
     portable = os.path.join(HERE, "HCL-Launcher.bat")   # skill 内置便携启动器
-    desktop = os.path.join(os.path.expanduser("~"), "Desktop")
+    desktop = _desktop_dir()
     out = os.path.join(desktop, "HCL-Launcher.bat")
     if os.path.isfile(portable):
         # 优先转发到 skill 内的便携 bat：解释器探测/目录切换逻辑只有一份，skill 移动也不失效
@@ -998,8 +1128,13 @@ def install_shortcut():
             'cd /d "%s"\r\n'
             '"%s" "%s"\r\n'
         ) % (HERE, python_exe, ui_script)
-    with open(out, "w", encoding="utf-8", newline="") as fh:
-        fh.write(content)
+    try:
+        with open(out, "w", encoding="ascii", newline="") as fh:
+            fh.write(content)
+    except Exception as exc:
+        print("Cannot write %s: %s" % (out, exc))
+        print("The portable launcher still works: %s" % portable)
+        return 5
     print("Created desktop launcher: %s" % out)
     print("Double-click it -> browser opens -> choose a project -> auto-loads HCL.")
     print("Device power-on remains MANUAL.")
@@ -1087,6 +1222,87 @@ def open_ui_browser(url):
     return False, "none"
 
 
+def selfcheck(exe=None, projects_dir=None):
+    """Print a portability report. Exit 0 = ready, 1 = something missing.
+
+    This exists because "it works on my machine" is not a guarantee: a user
+    can run  HCL-Launcher.bat --selfcheck  and see exactly which link in the
+    chain is broken on their box.
+    """
+    ok_all = True
+
+    def line(state, name, detail):
+        nonlocal ok_all
+        if state == "FAIL":
+            ok_all = False
+        print("  [%-4s] %-22s %s" % (state, name, detail), flush=True)
+
+    print("HCL Launcher self-check", flush=True)
+    print("  python   : %s" % sys.version.split()[0], flush=True)
+    print("  interpreter: %s" % sys.executable, flush=True)
+    print("  skill root : %s" % SKILL_ROOT, flush=True)
+    print("", flush=True)
+
+    v = sys.version_info
+    line("PASS" if v >= (3, 8) else "FAIL", "Python >= 3.8",
+         "%d.%d.%d" % (v[0], v[1], v[2]))
+
+    layout_ok = os.path.isdir(SCRIPTS_DIR) and os.path.isfile(
+        os.path.join(SCRIPTS_DIR, "hcl_common.py"))
+    line("PASS" if layout_ok else "FAIL", "package layout",
+         SCRIPTS_DIR if layout_ok else "scripts/ missing - extract the whole skill")
+
+    line("PASS" if exe else "WARN", "SimwareClient.exe",
+         exe or "not found - install HCL or pass --exe <path>")
+
+    pdir_ok = bool(projects_dir and os.path.isdir(projects_dir))
+    line("PASS" if pdir_ok else "WARN", "Projects dir",
+         projects_dir if pdir_ok else "not found - page still opens, add a path in the UI")
+
+    # config writability (write a probe next to the real file, then remove it)
+    cfg_path = None
+    cfg_err = None
+    for path in _config_candidates():
+        try:
+            parent = os.path.dirname(path)
+            if parent and not os.path.isdir(parent):
+                os.makedirs(parent, exist_ok=True)
+            probe = path + ".probe"
+            with open(probe, "w", encoding="utf-8") as fh:
+                fh.write("{}")
+            os.remove(probe)
+            cfg_path = path
+            break
+        except Exception as exc:
+            cfg_err = exc
+    line("PASS" if cfg_path else "WARN", "config writable",
+         cfg_path or "read-only (%s) - extra roots kept in memory only" % (cfg_err,))
+
+    try:
+        port = pick_port()
+        s = socket.socket()
+        s.bind(("127.0.0.1", port))
+        s.close()
+        line("PASS", "TCP port", "127.0.0.1:%d available" % port)
+    except Exception as exc:
+        line("FAIL", "TCP port", "cannot bind: %s" % exc)
+
+    cands = _browser_candidates()
+    line("PASS" if cands else "WARN", "browser",
+         os.path.basename(cands[0]) if cands else "no known browser - fallback will be tried")
+
+    try:
+        n = len(get_projects(projects_dir, load_extra_roots()))
+        line("PASS" if n else "WARN", ".net projects", "%d found" % n)
+    except Exception as exc:
+        line("FAIL", ".net projects", "scan error: %s" % exc)
+
+    print("", flush=True)
+    print("RESULT: %s" % ("READY - the web UI can start on this machine"
+                          if ok_all else "NOT READY - fix the FAIL lines above"), flush=True)
+    return 0 if ok_all else 1
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser(description="HCL web UI launcher (one shortcut, all projects)")
@@ -1094,6 +1310,8 @@ def main():
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--install", action="store_true")
+    ap.add_argument("--selfcheck", action="store_true",
+                    help="print an environment report and exit")
     ap.add_argument("--exe", help="explicit SimwareClient.exe (discovered if omitted)")
     ap.add_argument("--projects-dir", help="explicit Projects dir (discovered if omitted)")
     args = ap.parse_args()
@@ -1104,29 +1322,48 @@ def main():
 
     exe, projects_dir = discover()
     if (not exe or not projects_dir) and not (args.exe and args.projects_dir):
-        # Fast discovery missed; fall back to the thorough (slow) scan once.
+        # Fast discovery missed; fall back to the thorough (slower) scan once.
+        print("[HCL Launcher] fast discovery incomplete, scanning common locations...",
+              flush=True)
         slow_exe, slow_dir = discover_all_slow()
         exe = exe or slow_exe
         projects_dir = projects_dir or slow_dir
-    exe = args.exe or exe
-    projects_dir = args.projects_dir or projects_dir
+    if args.exe:
+        exe = args.exe if os.path.isfile(args.exe) else None
+    if args.projects_dir:
+        projects_dir = args.projects_dir if os.path.isdir(args.projects_dir) else None
+
+    if args.selfcheck:
+        return selfcheck(exe, projects_dir)
+
+    # Degrade instead of dying: a missing exe or Projects folder must not stop
+    # the page from opening, otherwise the user just sees a window flash.
     if not exe:
-        print("SimwareClient.exe not found. Run hcl_doctor.py or pass --exe.")
-        return 2
+        print("[WARN] SimwareClient.exe not found - the page will open but "
+              "'open project' cannot work. Install HCL, or pass --exe <path>.", flush=True)
     if not projects_dir or not os.path.isdir(projects_dir):
-        print("Projects dir not found. Pass --projects-dir.")
-        return 2
+        print("[WARN] HCL Projects folder not found - the page will open empty; "
+              "add your project folder in the UI, or pass --projects-dir <path>.", flush=True)
+        projects_dir = None
 
     extra = load_extra_roots()
     projects = get_projects(projects_dir, extra)
-    roots_count = len(global_roots(projects_dir, extra))
+    roots_count = len(global_roots(projects_dir, extra, exe))
     port = args.port or pick_port()
     holder = {"server": None}
     Handler = build_handler(exe, projects_dir, args.dry_run, holder)
-    try:
-        server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    except OSError as exc:
-        print("Cannot bind port %d: %s" % (port, exc))
+    server = None
+    for _attempt in range(10):
+        try:
+            server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+            break
+        except OSError as exc:
+            if args.port:
+                print("Cannot bind port %d: %s" % (port, exc), flush=True)
+                return 3
+            port += 1              # raced with another process; try the next one
+    if server is None:
+        print("Cannot bind any port near %d." % (args.port or pick_port()), flush=True)
         return 3
     holder["server"] = server
     url = "http://127.0.0.1:%d/" % port

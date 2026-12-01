@@ -10,6 +10,7 @@
   * 纯标准库，无第三方依赖，双击即可用。
   * 版本号从 SKILL.md frontmatter 的 version 字段读取，不手写、避免文档与包不一致。
   * 排除运行时产物（__pycache__ / backups / deploy_logs / dist / *.pyc），
+    以及本机专属的 launcher_roots.json（避免把别人的私有工程路径发出去），
     保证包体只含「可运行 + 可读」的文件。
   * 打包后自校验：Web UI 入口、其依赖模块、知识库、启动 bat 必须都在包里，
     缺任何一项直接非零退出，避免发出去才发现跑不起来。
@@ -26,6 +27,9 @@ os.chdir(ROOT)
 # 不进包的目录 / 后缀（运行时产物与缓存）
 EXCLUDE_DIRS = {"__pycache__", "dist", "backups", "deploy_logs", ".git", ".workbuddy", ".idea"}
 EXCLUDE_SUFFIX = (".pyc", ".pyo", ".zip", ".log")
+# Per-machine runtime state must never travel to another user: extra project
+# roots can contain private paths. The launcher recreates an empty one as needed.
+EXCLUDE_FILES = {"launcher_roots.json"}
 
 # 打包后必须存在的关键文件（缺一即失败）
 REQUIRED = [
@@ -69,7 +73,7 @@ def collect():
     for dirpath, dirnames, filenames in os.walk("."):
         dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDE_DIRS)
         for name in sorted(filenames):
-            if name.lower().endswith(EXCLUDE_SUFFIX):
+            if name.lower().endswith(EXCLUDE_SUFFIX) or name in EXCLUDE_FILES:
                 continue
             full = os.path.join(dirpath, name)
             rel = os.path.relpath(full, ".").replace(os.sep, "/")
